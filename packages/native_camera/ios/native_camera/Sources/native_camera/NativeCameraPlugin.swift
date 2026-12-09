@@ -470,7 +470,8 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         format.opaque = true
         let rendered = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             image.draw(in: CGRect(origin: .zero, size: size))
-            guard !lines.isEmpty else { return }
+            let logo = (args["logoPath"] as? String).flatMap { UIImage(contentsOfFile: $0) }
+            guard !lines.isEmpty || logo != nil else { return }
             let fontSize = size.width * fontScale
             let font = bold ? UIFont.boldSystemFont(ofSize: fontSize) : UIFont.systemFont(ofSize: fontSize)
             let shadow = NSShadow()
@@ -482,8 +483,12 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             let margin = size.width * 0.025
             let lineH = font.lineHeight * 1.15
             let widths = lines.map { ($0 as NSString).size(withAttributes: attrs).width }
-            let blockW = (widths.max() ?? 0) + pad * 2
-            let blockH = lineH * CGFloat(lines.count) + pad * 2 - (lineH - font.lineHeight)
+            let logoH = logo == nil ? 0 : font.lineHeight * 2.2
+            let logoW = logo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
+            let gap: CGFloat = (logo != nil && !lines.isEmpty) ? pad * 0.5 : 0
+            let blockW = max(widths.max() ?? 0, logoW) + pad * 2
+            let textH = lines.isEmpty ? 0 : lineH * CGFloat(lines.count) - (lineH - font.lineHeight)
+            let blockH = logoH + gap + textH + pad * 2
             let left: CGFloat
             switch position {
             case "topRight", "bottomRight": left = size.width - margin - blockW
@@ -495,6 +500,16 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             bgColor.setFill()
             UIBezierPath(roundedRect: rect, cornerRadius: pad * 0.5).fill()
             var y = top + pad
+            if let logo = logo {
+                let lx: CGFloat
+                switch align {
+                case "center": lx = left + (blockW - logoW) / 2
+                case "right": lx = left + blockW - pad - logoW
+                default: lx = left + pad
+                }
+                logo.draw(in: CGRect(x: lx, y: y, width: logoW, height: logoH), blendMode: .normal, alpha: CGFloat(opacity))
+                y += logoH + gap
+            }
             for (i, line) in lines.enumerated() {
                 let x: CGFloat
                 switch align {

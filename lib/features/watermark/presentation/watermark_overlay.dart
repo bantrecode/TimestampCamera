@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../domain/entities/watermark_config.dart';
@@ -12,7 +14,8 @@ class WatermarkOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (lines.isEmpty) return const SizedBox.shrink();
+    final hasLogo = config.logoPath.isNotEmpty;
+    if (lines.isEmpty && !hasLogo) return const SizedBox.shrink();
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       final size = w * config.fontScale;
@@ -51,6 +54,11 @@ class WatermarkOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: cross,
                 children: [
+                  if (hasLogo)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: lines.isEmpty ? 0 : pad * 0.5),
+                      child: Image.file(File(config.logoPath), height: size * 2.6, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                    ),
                   for (final line in lines)
                     Text(
                       line,

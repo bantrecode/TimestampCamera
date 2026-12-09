@@ -26,6 +26,7 @@ class WatermarkConfig {
     this.projectName = '',
     this.authorName = '',
     this.utcOffsetMinutes,
+    this.logoPath = '',
   });
 
   factory WatermarkConfig.fromJson(Map<String, dynamic> json) {
@@ -60,6 +61,7 @@ class WatermarkConfig {
       projectName: (json['projectName'] as String?) ?? '',
       authorName: (json['authorName'] as String?) ?? '',
       utcOffsetMinutes: (json['utcOffsetMinutes'] as num?)?.toInt(),
+      logoPath: (json['logoPath'] as String?) ?? '',
     );
   }
 
@@ -84,6 +86,9 @@ class WatermarkConfig {
   /// Fixed UTC offset; null means the device timezone.
   final int? utcOffsetMinutes;
 
+  /// Local path of the logo image; empty means none.
+  final String logoPath;
+
   WatermarkConfig copyWith({
     String? templateId,
     List<WatermarkField>? fields,
@@ -99,6 +104,7 @@ class WatermarkConfig {
     String? projectName,
     String? authorName,
     int? utcOffsetMinutes,
+    String? logoPath,
     bool clearUtcOffset = false,
   }) =>
       WatermarkConfig(
@@ -116,6 +122,7 @@ class WatermarkConfig {
         projectName: projectName ?? this.projectName,
         authorName: authorName ?? this.authorName,
         utcOffsetMinutes: clearUtcOffset ? null : (utcOffsetMinutes ?? this.utcOffsetMinutes),
+        logoPath: logoPath ?? this.logoPath,
       );
 
   Map<String, dynamic> toJson() => {
@@ -133,6 +140,7 @@ class WatermarkConfig {
         'projectName': projectName,
         'authorName': authorName,
         'utcOffsetMinutes': utcOffsetMinutes,
+        'logoPath': logoPath,
       };
 
   @override

@@ -112,5 +112,8 @@
   "posTopRight": "Trên phải",
   "posBottomLeft": "Dưới trái",
   "posBottomRight": "Dưới phải",
-  "posBottomCenter": "Giữa dưới"
+  "posBottomCenter": "Giữa dưới",
+  "logo": "Logo",
+  "chooseLogo": "Chọn logo",
+  "removeLogo": "Xóa logo"
 }

@@ -70,7 +70,12 @@ object WatermarkRenderer {
             val canvas = Canvas(bitmap)
             canvas.save()
             canvas.concat(toRaw)
-            if (lines.isNotEmpty()) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold)
+            val logo = (args["logoPath"] as String?)?.let { loadLogo(it, dispW * fontScale * 4) }
+            try {
+                if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo)
+            } finally {
+                logo?.recycle()
+            }
             canvas.restore()
 
             FileOutputStream(output).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
@@ -80,6 +85,17 @@ object WatermarkRenderer {
 
         copyExif(input, output, args)
         return CameraController.describeFile(output)
+    }
+
+    /** Decodes a logo downsampled to roughly [targetHeight] pixels tall. */
+    private fun loadLogo(path: String, targetHeight: Float): Bitmap? {
+        if (!File(path).exists()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outHeight / (sample * 2) >= targetHeight) sample *= 2
+        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
     private fun drawBlock(
@@ -94,6 +110,7 @@ object WatermarkRenderer {
         position: String,
         align: String,
         bold: Boolean,
+        logo: Bitmap?,
     ) {
         val textSize = w * fontScale
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -104,12 +121,20 @@ object WatermarkRenderer {
             setShadowLayer(textSize * 0.08f, 0f, textSize * 0.04f, 0xCC000000.toInt())
         }
         val fm = paint.fontMetrics
-        val lineH = (fm.descent - fm.ascent) * 1.15f
+        val glyphH = fm.descent - fm.ascent
+        val lineH = glyphH * 1.15f
         val pad = textSize * 0.6f
         val margin = w * 0.025f
-        val maxLine = lines.maxOf { paint.measureText(it) }
-        val blockW = maxLine + pad * 2
-        val blockH = lineH * lines.size + pad * 2 - (lineH - (fm.descent - fm.ascent))
+
+        // Logo is two text lines tall, keeping its aspect ratio.
+        val logoH = if (logo != null) glyphH * 2.2f else 0f
+        val logoW = if (logo != null) logoH * logo.width / logo.height else 0f
+        val gap = if (logo != null && lines.isNotEmpty()) pad * 0.5f else 0f
+
+        val maxLine = if (lines.isEmpty()) 0f else lines.maxOf { paint.measureText(it) }
+        val blockW = maxOf(maxLine, logoW) + pad * 2
+        val textH = if (lines.isEmpty()) 0f else lineH * lines.size - (lineH - glyphH)
+        val blockH = logoH + gap + textH + pad * 2
 
         val left = when (position) {
             "topRight", "bottomRight" -> w - margin - blockW
@@ -127,7 +152,18 @@ object WatermarkRenderer {
         }
         canvas.drawRoundRect(RectF(left, top, left + blockW, top + blockH), pad * 0.5f, pad * 0.5f, bg)
 
-        var y = top + pad - fm.ascent
+        var y = top + pad
+        if (logo != null) {
+            val lx = when (align) {
+                "center" -> left + (blockW - logoW) / 2
+                "right" -> left + blockW - pad - logoW
+                else -> left + pad
+            }
+            val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * opacity).toInt() }
+            canvas.drawBitmap(logo, null, RectF(lx, y, lx + logoW, y + logoH), logoPaint)
+            y += logoH + gap
+        }
+        var baseline = y - fm.ascent
         for (line in lines) {
             val lw = paint.measureText(line)
             val x = when (align) {
@@ -135,10 +171,11 @@ object WatermarkRenderer {
                 "right" -> left + blockW - pad - lw
                 else -> left + pad
             }
-            canvas.drawText(line, x, y, paint)
-            y += lineH
+            canvas.drawText(line, x, baseline, paint)
+            baseline += lineH
         }
     }
+
 
     private fun copyExif(src: File, dst: File, args: Map<*, *>) {
         val tags = arrayOf(

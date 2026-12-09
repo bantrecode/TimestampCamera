@@ -365,4 +365,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get posBottomCenter => 'Giữa dưới';
+
+  @override
+  String get logo => 'Logo';
+
+  @override
+  String get chooseLogo => 'Chọn logo';
+
+  @override
+  String get removeLogo => 'Xóa logo';
 }

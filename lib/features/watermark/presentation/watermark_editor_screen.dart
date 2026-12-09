@@ -1,5 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/utils/date_formats.dart';
@@ -38,6 +43,16 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
     _project.dispose();
     _author.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickLogo() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024);
+    if (picked == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final dest = p.join(dir.path, 'logo_${DateTime.now().millisecondsSinceEpoch}${p.extension(picked.path)}');
+    await File(picked.path).copy(dest);
+    if (!mounted) return;
+    _set(_c.copyWith(logoPath: dest));
   }
 
   String _fieldName(AppLocalizations l, WatermarkField f) => switch (f) {
@@ -150,6 +165,15 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
           _field(_note, l.fieldNote, (v) => _set(_c.copyWith(note: v))),
           _field(_project, l.fieldProject, (v) => _set(_c.copyWith(projectName: v))),
           _field(_author, l.fieldAuthor, (v) => _set(_c.copyWith(authorName: v))),
+          _title(l.logo),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              OutlinedButton.icon(onPressed: _pickLogo, icon: const Icon(Icons.image_outlined), label: Text(l.chooseLogo)),
+              const SizedBox(width: 12),
+              if (_c.logoPath.isNotEmpty) TextButton(onPressed: () => _set(_c.copyWith(logoPath: '')), child: Text(l.removeLogo)),
+            ]),
+          ),
           _title(l.dateFormat),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

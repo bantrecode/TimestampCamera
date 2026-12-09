@@ -366,4 +366,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posBottomCenter => 'Bottom center';
+
+  @override
+  String get logo => 'Logo';
+
+  @override
+  String get chooseLogo => 'Choose logo';
+
+  @override
+  String get removeLogo => 'Remove logo';
 }

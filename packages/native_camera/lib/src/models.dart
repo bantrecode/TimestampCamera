@@ -208,6 +208,7 @@ class WatermarkRequest {
     this.longitude,
     this.altitude,
     this.timestampMillis,
+    this.logoPath,
   });
 
   final String inputPath;
@@ -231,6 +232,9 @@ class WatermarkRequest {
   final double? altitude;
   final int? timestampMillis;
 
+  /// Optional logo drawn above the text (PNG/JPEG path).
+  final String? logoPath;
+
   Map<String, Object?> toMap() => {
         'inputPath': inputPath,
         'outputPath': outputPath,
@@ -247,6 +251,7 @@ class WatermarkRequest {
         'longitude': longitude,
         'altitude': altitude,
         'timestampMillis': timestampMillis,
+        'logoPath': logoPath,
       };
 }
 

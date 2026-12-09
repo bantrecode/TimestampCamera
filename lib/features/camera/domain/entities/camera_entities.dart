@@ -67,6 +67,7 @@ class StampRequest {
     this.longitude,
     this.altitude,
     this.timestampMillis,
+    this.logoPath,
   });
 
   final String inputPath;
@@ -83,4 +84,5 @@ class StampRequest {
   final double? longitude;
   final double? altitude;
   final int? timestampMillis;
+  final String? logoPath;
 }

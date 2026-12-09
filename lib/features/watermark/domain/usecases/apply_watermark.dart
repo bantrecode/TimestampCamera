@@ -33,6 +33,7 @@ class ApplyWatermark {
       longitude: loc?.longitude,
       altitude: loc?.altitude,
       timestampMillis: data.time.millisecondsSinceEpoch,
+      logoPath: config.logoPath.isEmpty ? null : config.logoPath,
     ));
   }
 }

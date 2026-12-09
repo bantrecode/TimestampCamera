@@ -114,5 +114,8 @@
   "posTopRight": "Top right",
   "posBottomLeft": "Bottom left",
   "posBottomRight": "Bottom right",
-  "posBottomCenter": "Bottom center"
+  "posBottomCenter": "Bottom center",
+  "logo": "Logo",
+  "chooseLogo": "Choose logo",
+  "removeLogo": "Remove logo"
 }
