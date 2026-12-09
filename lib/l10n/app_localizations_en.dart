@@ -371,6 +371,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logo => 'Logo';
 
   @override
+  String get sectionFileNaming => 'File names';
+
+  @override
+  String get filePrefix => 'File name prefix';
+
+  @override
+  String get nameModeDateTime => 'Date + time';
+
+  @override
+  String get nameModeCounter => 'Counter';
+
+  @override
+  String exampleName(String name) {
+    return 'Example: $name';
+  }
+
+  @override
+  String get resetCounter => 'Reset photo counter';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get renameTitle => 'Rename photo';
+
+  @override
+  String get fileNameLabel => 'File name';
+
+  @override
+  String get renamed => 'Renamed';
+
+  @override
+  String get renameFailed => 'Could not rename';
+
+  @override
+  String get timer => 'Timer';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String get quickOptions => 'Quick options';
+
+  @override
+  String get intervalShooting => 'Interval shooting';
+
+  @override
+  String intervalRunning(int count) {
+    return 'Recording $count shots';
+  }
+
+  @override
+  String get touchToShoot => 'Touch screen to shoot';
+
+  @override
+  String get shutterSound => 'Shutter sound';
+
+  @override
+  String get gpsSearching => 'Finding GPS...';
+
+  @override
+  String get gpsOk => 'GPS ready';
+
+  @override
+  String get font => 'Font';
+
+  @override
+  String get fontSans => 'Sans';
+
+  @override
+  String get fontSerif => 'Serif';
+
+  @override
+  String get fontMono => 'Monospace';
+
+  @override
+  String get fontCondensed => 'Condensed';
+
+  @override
+  String get fontRounded => 'Rounded';
+
+  @override
+  String get fontHandwriting => 'Handwriting';
+
+  @override
+  String get margin => 'Margin';
+
+  @override
+  String get fieldSpeed => 'Speed';
+
+  @override
+  String get fieldIndex => 'Photo number';
+
+  @override
   String get chooseLogo => 'Choose logo';
 
   @override

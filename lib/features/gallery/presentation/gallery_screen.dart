@@ -108,32 +108,69 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
             child: photos.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : shown.isEmpty
-                    ? Center(child: Text(l.noPhotos))
-                    : GridView.builder(
-                        padding: const EdgeInsets.all(4),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4),
-                        itemCount: shown.length,
-                        itemBuilder: (context, i) {
-                          final r = shown[i];
-                          final isSel = _selected.contains(r.id);
-                          return GestureDetector(
-                            onLongPress: () => setState(() => _selected.add(r.id!)),
-                            onTap: () {
-                              if (selecting) {
-                                setState(() => isSel ? _selected.remove(r.id) : _selected.add(r.id!));
-                              } else {
-                                context.push(AppRoutes.view, extra: ViewArgs(record: r, saved: true));
-                              }
-                            },
-                            child: Stack(fit: StackFit.expand, children: [
-                              Image.file(File(r.path), fit: BoxFit.cover, cacheWidth: 360, errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black12, child: Icon(Icons.broken_image))),
-                              if (isSel) ColoredBox(color: Colors.black45, child: Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary, size: 32)),
-                            ]),
-                          );
-                        },
-                      ),
+                    ? Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.photo_library_outlined, size: 72, color: Theme.of(context).colorScheme.outline),
+                          const SizedBox(height: 12),
+                          Text(l.noPhotos),
+                        ]),
+                      )
+                    : CustomScrollView(slivers: [
+                        for (final group in _groupByDay(shown)) ...[
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                              child: Text(fmt.format(group.$1), style: Theme.of(context).textTheme.titleSmall),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            sliver: SliverGrid.builder(
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4),
+                              itemCount: group.$2.length,
+                              itemBuilder: (context, i) => _tile(context, group.$2[i], selecting),
+                            ),
+                          ),
+                        ],
+                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                      ]),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Photos are already newest-first; keep that order within and across days.
+  List<(DateTime, List<PhotoRecord>)> _groupByDay(List<PhotoRecord> items) {
+    final groups = <(DateTime, List<PhotoRecord>)>[];
+    for (final r in items) {
+      final day = DateTime(r.takenAt.year, r.takenAt.month, r.takenAt.day);
+      if (groups.isNotEmpty && groups.last.$1 == day) {
+        groups.last.$2.add(r);
+      } else {
+        groups.add((day, [r]));
+      }
+    }
+    return groups;
+  }
+
+  Widget _tile(BuildContext context, PhotoRecord r, bool selecting) {
+    final isSel = _selected.contains(r.id);
+    return GestureDetector(
+      onLongPress: () => setState(() => _selected.add(r.id!)),
+      onTap: () {
+        if (selecting) {
+          setState(() => isSel ? _selected.remove(r.id) : _selected.add(r.id!));
+        } else {
+          context.push(AppRoutes.view, extra: ViewArgs(record: r, saved: true));
+        }
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Stack(fit: StackFit.expand, children: [
+          Image.file(File(r.path), fit: BoxFit.cover, cacheWidth: 360, errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black12, child: Icon(Icons.broken_image))),
+          if (isSel) ColoredBox(color: Colors.black45, child: Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary, size: 32)),
+        ]),
       ),
     );
   }

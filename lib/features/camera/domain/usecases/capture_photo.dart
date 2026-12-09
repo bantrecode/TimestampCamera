@@ -1,5 +1,6 @@
 import '../../../../core/constants/quality_thresholds.dart';
 import '../../../../core/result/result.dart';
+import '../../../../core/utils/file_names.dart';
 import '../../../gallery/domain/entities/photo_record.dart';
 import '../../../gallery/domain/repositories/gallery_repository.dart';
 import '../../../location/domain/entities/location_info.dart';
@@ -54,6 +55,7 @@ class CapturePhoto {
     required String noLocationText,
     String? locale,
     double? heading,
+    int index = 1,
   }) async {
     if (settings.captureWhenSteady) {
       await stability.waitUntilSteady(QualityThresholds.maxStabilityWait);
@@ -101,15 +103,24 @@ class CapturePhoto {
       location: loc,
       address: addr,
       headingDegrees: heading,
+      index: index,
       noLocationText: noLocationText,
       locale: locale,
     );
 
+    final baseName = FileNames.build(
+      prefix: settings.filePrefix,
+      mode: settings.fileNameMode,
+      time: shotTime,
+      index: index,
+    );
+    final ext = best.path.toLowerCase().endsWith(".heic") ? "heic" : "jpg";
+    final targetPath = await storage.pathForName(baseName, ext: settings.watermarkEnabled ? "jpg" : ext);
     var finalPath = best.path;
     var original = settings.saveOriginal ? best.path : null;
     var frame = best;
     if (settings.watermarkEnabled) {
-      final stamped = await applyWatermark(inputPath: best.path, config: watermark, data: data);
+      final stamped = await applyWatermark(inputPath: best.path, config: watermark, data: data, outputPath: targetPath);
       final out = stamped.valueOrNull;
       if (out == null) return Err(stamped.failureOrNull!);
       frame = out;
@@ -117,11 +128,11 @@ class CapturePhoto {
       if (!settings.saveOriginal) await storage.deleteFile(best.path);
     } else {
       original = null;
-      finalPath = await _copyTo(best.path, await storage.newPhotoPath(), storage);
+      finalPath = await _copyTo(best.path, targetPath, storage);
     }
     // Move non-stamped original into app storage so it survives cache cleanup.
     if (original != null) {
-      final keep = await storage.newPhotoPath(suffix: '_original');
+      final keep = await storage.pathForName('${baseName}_original', ext: ext);
       original = await _copyTo(original, keep, storage);
     }
 

@@ -30,4 +30,35 @@ class PhotoStorageImpl implements PhotoStorage {
   Future<void> copyFile(String from, String to) async {
     await File(from).copy(to);
   }
+
+  @override
+  Future<String> pathForName(String baseName, {String ext = 'jpg'}) async {
+    final d = await _dir();
+    return _unique(d.path, baseName, ext);
+  }
+
+  String _unique(String dir, String base, String ext) {
+    var candidate = p.join(dir, '$base.$ext');
+    var n = 1;
+    while (File(candidate).existsSync()) {
+      candidate = p.join(dir, '${base}_$n.$ext');
+      n++;
+    }
+    return candidate;
+  }
+
+  @override
+  Future<String> rename(String path, String newBaseName) async {
+    final file = File(path);
+    final ext = p.extension(path).replaceFirst('.', '');
+    final target = _unique(p.dirname(path), newBaseName, ext.isEmpty ? 'jpg' : ext);
+    if (target == path) return path;
+    try {
+      await file.rename(target);
+    } on FileSystemException {
+      await file.copy(target);
+      await file.delete();
+    }
+    return target;
+  }
 }

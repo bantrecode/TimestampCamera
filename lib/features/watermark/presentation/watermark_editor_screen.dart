@@ -62,6 +62,8 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
         WatermarkField.address => l.fieldAddress,
         WatermarkField.altitude => l.fieldAltitude,
         WatermarkField.compass => l.fieldCompass,
+        WatermarkField.speed => l.fieldSpeed,
+        WatermarkField.photoIndex => l.fieldIndex,
         WatermarkField.note => l.fieldNote,
         WatermarkField.project => l.fieldProject,
         WatermarkField.author => l.fieldAuthor,
@@ -203,8 +205,22 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
               ],
             ),
           ),
+          _title(l.font),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final f in WatermarkFont.values)
+                ChoiceChip(
+                  label: Text(_fontName(l, f), style: TextStyle(fontFamily: _fontFamily(f))),
+                  selected: _c.font == f,
+                  onSelected: (_) => _set(_c.copyWith(font: f)),
+                ),
+            ]),
+          ),
           _title(l.size),
           Slider(min: 0.015, max: 0.05, value: _c.fontScale.clamp(0.015, 0.05), onChanged: (v) => _set(_c.copyWith(fontScale: v))),
+          _title(l.margin),
+          Slider(min: 0, max: 3, value: _c.marginScale.clamp(0.0, 3.0), onChanged: (v) => _set(_c.copyWith(marginScale: v))),
           _title(l.opacity),
           Slider(min: 0.2, max: 1, value: _c.opacity.clamp(0.2, 1.0), onChanged: (v) => _set(_c.copyWith(opacity: v))),
           SwitchListTile(title: Text(l.bold), value: _c.bold, onChanged: (v) => _set(_c.copyWith(bold: v))),
@@ -238,6 +254,24 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
       ),
     );
   }
+
+  String _fontName(AppLocalizations l, WatermarkFont f) => switch (f) {
+        WatermarkFont.sans => l.fontSans,
+        WatermarkFont.serif => l.fontSerif,
+        WatermarkFont.mono => l.fontMono,
+        WatermarkFont.condensed => l.fontCondensed,
+        WatermarkFont.rounded => l.fontRounded,
+        WatermarkFont.handwriting => l.fontHandwriting,
+      };
+
+  String? _fontFamily(WatermarkFont f) => switch (f) {
+        WatermarkFont.sans => null,
+        WatermarkFont.serif => 'serif',
+        WatermarkFont.mono => 'monospace',
+        WatermarkFont.condensed => 'sans-serif-condensed',
+        WatermarkFont.rounded => 'sans-serif-medium',
+        WatermarkFont.handwriting => 'cursive',
+      };
 
   String _positionName(AppLocalizations l, WatermarkPosition p) => switch (p) {
         WatermarkPosition.topLeft => l.posTopLeft,

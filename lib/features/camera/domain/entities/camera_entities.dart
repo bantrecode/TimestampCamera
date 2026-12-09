@@ -68,6 +68,8 @@ class StampRequest {
     this.altitude,
     this.timestampMillis,
     this.logoPath,
+    this.font = 'sans',
+    this.marginScale = 1.0,
   });
 
   final String inputPath;
@@ -85,4 +87,6 @@ class StampRequest {
   final double? altitude;
   final int? timestampMillis;
   final String? logoPath;
+  final String font;
+  final double marginScale;
 }

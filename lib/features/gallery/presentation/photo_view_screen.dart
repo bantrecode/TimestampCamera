@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +9,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/router.dart';
+import '../../../core/utils/file_names.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../camera/presentation/failure_text.dart';
+import '../domain/entities/photo_record.dart';
 
 /// Shows one photo: right after capture (retake) or from the gallery.
 class PhotoViewScreen extends ConsumerStatefulWidget {
@@ -21,18 +25,47 @@ class PhotoViewScreen extends ConsumerStatefulWidget {
 
 class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
   late bool _saved = widget.args.saved;
+  late PhotoRecord _record = widget.args.record;
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context)!;
-    final r = await ref.read(saveToGalleryProvider).call(widget.args.record.path);
+    final r = await ref.read(saveToGalleryProvider).call(_record.path);
     if (!mounted) return;
     final f = r.failureOrNull;
     setState(() => _saved = f == null);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(f == null ? l.savedToGallery : failureText(l, f))));
   }
 
+  Future<void> _rename() async {
+    final l = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: p.basenameWithoutExtension(_record.path));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.renameTitle),
+        content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: l.fileNameLabel)),
+        actions: [
+          TextButton(onPressed: () => c.pop(), child: Text(l.cancel)),
+          FilledButton(onPressed: () => c.pop(controller.text), child: Text(l.save)),
+        ],
+      ),
+    );
+    controller.dispose();
+    final clean = name == null ? null : FileNames.sanitizeUserName(name);
+    if (clean == null || !mounted) return;
+    try {
+      final newPath = await ref.read(photoStorageProvider).rename(_record.path, clean);
+      final updated = await ref.read(photoRepositoryProvider).updatePath(_record, newPath);
+      if (!mounted) return;
+      setState(() => _record = updated);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.renamed)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.renameFailed)));
+    }
+  }
+
   Future<void> _share() async {
-    await SharePlus.instance.share(ShareParams(files: [XFile(widget.args.record.path)]));
+    await SharePlus.instance.share(ShareParams(files: [XFile(_record.path)]));
   }
 
   Future<void> _delete() async {
@@ -49,7 +82,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final rec = widget.args.record;
+    final rec = _record;
     await ref.read(photoRepositoryProvider).delete(rec);
     await ref.read(photoStorageProvider).deleteFile(rec.path);
     if (rec.originalPath != null) await ref.read(photoStorageProvider).deleteFile(rec.originalPath!);
@@ -60,10 +93,10 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final a = widget.args;
-    final rec = a.record;
+    final rec = _record;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(l.photo)),
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(p.basename(_record.path), style: const TextStyle(fontSize: 15), overflow: TextOverflow.ellipsis)),
       body: Column(
         children: [
           if (a.blurry) _Banner(icon: Icons.blur_on, text: l.blurWarning, color: Colors.orange, action: a.justCaptured ? l.retake : null, onAction: () => _retakeDelete()),
@@ -97,6 +130,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
                 children: [
                   _Action(icon: _saved ? Icons.check_circle : Icons.download, label: _saved ? l.saved : l.save, onTap: _save),
                   _Action(icon: Icons.share, label: l.share, onTap: _share),
+                  _Action(icon: Icons.drive_file_rename_outline, label: l.rename, onTap: _rename),
                   _Action(icon: Icons.delete_outline, label: l.delete, onTap: _delete),
                   if (a.justCaptured) _Action(icon: Icons.camera_alt, label: l.retake, onTap: () => context.pop()),
                 ],
@@ -109,7 +143,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
   }
 
   Future<void> _retakeDelete() async {
-    final rec = widget.args.record;
+    final rec = _record;
     await ref.read(photoRepositoryProvider).delete(rec);
     await ref.read(photoStorageProvider).deleteFile(rec.path);
     if (mounted) context.pop();

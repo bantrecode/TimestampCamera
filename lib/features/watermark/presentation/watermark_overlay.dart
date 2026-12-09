@@ -20,7 +20,7 @@ class WatermarkOverlay extends StatelessWidget {
       final w = c.maxWidth;
       final size = w * config.fontScale;
       final pad = size * 0.6;
-      final margin = w * 0.025;
+      final margin = w * 0.025 * config.marginScale;
       final align = switch (config.align) {
         WatermarkAlign.left => TextAlign.left,
         WatermarkAlign.center => TextAlign.center,
@@ -66,6 +66,7 @@ class WatermarkOverlay extends StatelessWidget {
                       style: TextStyle(
                         color: Color(config.textColor).withValues(alpha: config.opacity),
                         fontSize: size,
+                        fontFamily: _family(config.font),
                         height: 1.15,
                         fontWeight: config.bold ? FontWeight.bold : FontWeight.normal,
                         shadows: [Shadow(color: const Color(0xCC000000), blurRadius: size * 0.08, offset: Offset(0, size * 0.04))],
@@ -80,3 +81,12 @@ class WatermarkOverlay extends StatelessWidget {
     });
   }
 }
+
+String? _family(WatermarkFont font) => switch (font) {
+      WatermarkFont.sans => null,
+      WatermarkFont.serif => 'serif',
+      WatermarkFont.mono => 'monospace',
+      WatermarkFont.condensed => 'sans-serif-condensed',
+      WatermarkFont.rounded => 'sans-serif-medium',
+      WatermarkFont.handwriting => 'cursive',
+    };

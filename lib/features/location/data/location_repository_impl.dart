@@ -19,6 +19,7 @@ class LocationRepositoryImpl implements LocationRepository {
         longitude: p.longitude,
         accuracyMeters: p.accuracy,
         altitude: p.altitude,
+        speedMps: p.speed >= 0 ? p.speed : null,
         isMock: p.isMocked,
         timestamp: p.timestamp,
       );

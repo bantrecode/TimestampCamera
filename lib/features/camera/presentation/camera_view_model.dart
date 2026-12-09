@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:ui';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -22,6 +23,9 @@ class CameraUiState {
     this.focusPoint,
     this.focusLocked = false,
     this.failure,
+    this.countdown,
+    this.intervalActive = false,
+    this.intervalShots = 0,
   });
 
   final CameraPhase phase;
@@ -33,6 +37,11 @@ class CameraUiState {
   final Offset? focusPoint;
   final bool focusLocked;
   final Failure? failure;
+
+  /// Seconds left before the timed shot fires, or null.
+  final int? countdown;
+  final bool intervalActive;
+  final int intervalShots;
 
   CameraUiState copyWith({
     CameraPhase? phase,
@@ -46,6 +55,10 @@ class CameraUiState {
     bool? focusLocked,
     Failure? failure,
     bool clearFailure = false,
+    int? countdown,
+    bool clearCountdown = false,
+    bool? intervalActive,
+    int? intervalShots,
   }) =>
       CameraUiState(
         phase: phase ?? this.phase,
@@ -57,6 +70,9 @@ class CameraUiState {
         focusPoint: clearFocus ? null : (focusPoint ?? this.focusPoint),
         focusLocked: focusLocked ?? this.focusLocked,
         failure: clearFailure ? null : (failure ?? this.failure),
+        countdown: clearCountdown ? null : (countdown ?? this.countdown),
+        intervalActive: intervalActive ?? this.intervalActive,
+        intervalShots: intervalShots ?? this.intervalShots,
       );
 }
 
@@ -151,12 +167,57 @@ class CameraViewModel extends Notifier<CameraUiState> {
 
   void clearFailure() => state = state.copyWith(clearFailure: true);
 
-  /// Runs the whole pipeline. Returns null while another capture is running.
+  bool _countdownCancelled = false;
+
+  /// Shoots, honouring the self-timer. Returns null when ignored or cancelled.
   Future<Result<CaptureReport>?> capture({required String noLocationText, String? locale}) async {
-    if (state.capturing || state.phase != CameraPhase.ready) return null;
+    if (state.capturing || state.countdown != null || state.phase != CameraPhase.ready) return null;
+    final seconds = ref.read(settingsProvider).timerSeconds;
+    if (seconds > 0 && !await _countdown(seconds)) return null;
+    return _captureNow(noLocationText: noLocationText, locale: locale);
+  }
+
+  Future<bool> _countdown(int seconds) async {
+    _countdownCancelled = false;
+    for (var left = seconds; left > 0; left--) {
+      state = state.copyWith(countdown: left);
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (_countdownCancelled) {
+        state = state.copyWith(clearCountdown: true);
+        return false;
+      }
+    }
+    state = state.copyWith(clearCountdown: true);
+    return true;
+  }
+
+  void cancelCountdown() => _countdownCancelled = true;
+
+  /// Starts or stops repeated shooting every `intervalSeconds`.
+  Future<void> toggleInterval({required String noLocationText, String? locale}) async {
+    if (state.intervalActive) {
+      state = state.copyWith(intervalActive: false);
+      return;
+    }
+    final seconds = ref.read(settingsProvider).intervalSeconds;
+    if (seconds <= 0 || state.phase != CameraPhase.ready) return;
+    state = state.copyWith(intervalActive: true, intervalShots: 0);
+    while (state.intervalActive && state.phase == CameraPhase.ready) {
+      final r = await _captureNow(noLocationText: noLocationText, locale: locale);
+      if (r != null && r.isOk) state = state.copyWith(intervalShots: state.intervalShots + 1);
+      // Wait in short ticks so a stop request reacts quickly.
+      for (var t = 0; t < seconds * 4 && state.intervalActive; t++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+    }
+  }
+
+  Future<Result<CaptureReport>?> _captureNow({required String noLocationText, String? locale}) async {
+    if (state.capturing) return null;
     state = state.copyWith(capturing: true, clearFailure: true);
     try {
       final settings = ref.read(settingsProvider);
+      if (settings.shutterSound) unawaited(SystemSound.play(SystemSoundType.click));
       final heading = ref.read(headingStreamProvider).value;
       final result = await ref.read(capturePhotoProvider).call(
             settings: settings,
@@ -164,9 +225,11 @@ class CameraViewModel extends Notifier<CameraUiState> {
             noLocationText: noLocationText,
             locale: locale,
             heading: heading,
+            index: settings.photoCounter + 1,
           );
       return await result.when(
         ok: (outcome) async {
+          await ref.read(settingsProvider.notifier).update((s) => s.copyWith(photoCounter: s.photoCounter + 1));
           final saved = await ref.read(saveToGalleryProvider).call(outcome.record.path);
           return Ok<CaptureReport>(CaptureReport(outcome: outcome, saved: saved.isOk));
         },

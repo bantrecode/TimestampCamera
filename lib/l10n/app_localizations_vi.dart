@@ -370,6 +370,100 @@ class AppLocalizationsVi extends AppLocalizations {
   String get logo => 'Logo';
 
   @override
+  String get sectionFileNaming => 'Đặt tên file';
+
+  @override
+  String get filePrefix => 'Tiền tố tên file';
+
+  @override
+  String get nameModeDateTime => 'Ngày + giờ';
+
+  @override
+  String get nameModeCounter => 'Số thứ tự';
+
+  @override
+  String exampleName(String name) {
+    return 'Ví dụ: $name';
+  }
+
+  @override
+  String get resetCounter => 'Đặt lại bộ đếm ảnh';
+
+  @override
+  String get rename => 'Đổi tên';
+
+  @override
+  String get renameTitle => 'Đổi tên ảnh';
+
+  @override
+  String get fileNameLabel => 'Tên file';
+
+  @override
+  String get renamed => 'Đã đổi tên';
+
+  @override
+  String get renameFailed => 'Không đổi tên được';
+
+  @override
+  String get timer => 'Hẹn giờ';
+
+  @override
+  String get off => 'Tắt';
+
+  @override
+  String get quickOptions => 'Tùy chọn nhanh';
+
+  @override
+  String get intervalShooting => 'Chụp định kỳ';
+
+  @override
+  String intervalRunning(int count) {
+    return 'Đã chụp $count ảnh';
+  }
+
+  @override
+  String get touchToShoot => 'Chạm màn hình để chụp';
+
+  @override
+  String get shutterSound => 'Âm thanh màn trập';
+
+  @override
+  String get gpsSearching => 'Đang tìm GPS...';
+
+  @override
+  String get gpsOk => 'GPS sẵn sàng';
+
+  @override
+  String get font => 'Phông chữ';
+
+  @override
+  String get fontSans => 'Không chân';
+
+  @override
+  String get fontSerif => 'Có chân';
+
+  @override
+  String get fontMono => 'Đơn cách';
+
+  @override
+  String get fontCondensed => 'Chữ hẹp';
+
+  @override
+  String get fontRounded => 'Bo tròn';
+
+  @override
+  String get fontHandwriting => 'Viết tay';
+
+  @override
+  String get margin => 'Lề';
+
+  @override
+  String get fieldSpeed => 'Tốc độ';
+
+  @override
+  String get fieldIndex => 'Số thứ tự ảnh';
+
+  @override
   String get chooseLogo => 'Chọn logo';
 
   @override

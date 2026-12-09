@@ -16,6 +16,12 @@ abstract class LightMeter {
 /// App-private file locations.
 abstract class PhotoStorage {
   Future<String> newPhotoPath({String suffix = '', String ext = 'jpg'});
+
+  /// Unique path inside photo storage for a human-readable [baseName].
+  Future<String> pathForName(String baseName, {String ext = 'jpg'});
+
+  /// Renames a stored file; returns the new path.
+  Future<String> rename(String path, String newBaseName);
   Future<void> deleteFile(String path);
   Future<void> copyFile(String from, String to);
 }

@@ -209,6 +209,8 @@ class WatermarkRequest {
     this.altitude,
     this.timestampMillis,
     this.logoPath,
+    this.font = 'sans',
+    this.marginScale = 1.0,
   });
 
   final String inputPath;
@@ -235,6 +237,10 @@ class WatermarkRequest {
   /// Optional logo drawn above the text (PNG/JPEG path).
   final String? logoPath;
 
+  /// sans, serif, mono, condensed, rounded or handwriting.
+  final String font;
+  final double marginScale;
+
   Map<String, Object?> toMap() => {
         'inputPath': inputPath,
         'outputPath': outputPath,
@@ -252,6 +258,8 @@ class WatermarkRequest {
         'altitude': altitude,
         'timestampMillis': timestampMillis,
         'logoPath': logoPath,
+        'font': font,
+        'marginScale': marginScale,
       };
 }
 

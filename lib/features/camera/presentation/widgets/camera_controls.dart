@@ -2,23 +2,52 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/camera_entities.dart';
 
-class FlashButton extends StatelessWidget {
-  const FlashButton({super.key, required this.mode, required this.onTap, required this.tooltip});
-  final FlashSetting mode;
-  final VoidCallback onTap;
+/// Round semi-transparent button used over the camera preview.
+class GlassButton extends StatelessWidget {
+  const GlassButton({super.key, required this.icon, required this.onTap, required this.tooltip, this.active = false, this.label});
+  final IconData icon;
+  final VoidCallback? onTap;
   final String tooltip;
+  final bool active;
+
+  /// Small text next to the icon (e.g. "5s").
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (mode) {
-      FlashSetting.off => Icons.flash_off,
-      FlashSetting.auto => Icons.flash_auto,
-      FlashSetting.on => Icons.flash_on,
-      FlashSetting.torch => Icons.highlight,
-    };
-    return IconButton(tooltip: tooltip, color: Colors.white, onPressed: onTap, icon: Icon(icon));
+    final color = active ? Colors.black : Colors.white;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          constraints: const BoxConstraints(minWidth: 44),
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 12),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFFFFB300) : Colors.black.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: onTap == null ? Colors.white30 : color, size: 22),
+            if (label != null) ...[
+              const SizedBox(width: 4),
+              Text(label!, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ]),
+        ),
+      ),
+    );
   }
 }
+
+IconData flashIcon(FlashSetting mode) => switch (mode) {
+      FlashSetting.off => Icons.flash_off_rounded,
+      FlashSetting.auto => Icons.flash_auto_rounded,
+      FlashSetting.on => Icons.flash_on_rounded,
+      FlashSetting.torch => Icons.flashlight_on_rounded,
+    };
 
 /// Zoom shortcuts (0.5x / 1x / 2x) filtered by what the lens supports.
 class ZoomButtons extends StatelessWidget {
@@ -31,43 +60,44 @@ class ZoomButtons extends StatelessWidget {
     final stops = [0.5, 1.0, 2.0].where((z) => z >= status.minZoom - 0.01 && z <= status.maxZoom + 0.01).toList();
     if (stops.length < 2) return const SizedBox.shrink();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(24)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final z in stops)
-            GestureDetector(
-              onTap: () => onZoom(z),
-              child: Container(
-                width: 44,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: (status.zoom - z).abs() < 0.08 ? Colors.amber : Colors.transparent,
-                ),
-                child: Text(
-                  '${z == z.roundToDouble() ? z.toInt() : z}x',
-                  style: TextStyle(
-                    color: (status.zoom - z).abs() < 0.08 ? Colors.black : Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(24)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final z in stops)
+          GestureDetector(
+            onTap: () => onZoom(z),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: 46,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(17),
+                color: (status.zoom - z).abs() < 0.08 ? const Color(0xFFFFB300) : Colors.transparent,
+              ),
+              child: Text(
+                '${z == z.roundToDouble() ? z.toInt() : z}x',
+                style: TextStyle(
+                  color: (status.zoom - z).abs() < 0.08 ? Colors.black : Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ]),
     );
   }
 }
 
 class ShutterButton extends StatelessWidget {
-  const ShutterButton({super.key, required this.onTap, required this.busy, required this.label});
+  const ShutterButton({super.key, required this.onTap, required this.busy, required this.label, this.recording = false});
   final VoidCallback onTap;
   final bool busy;
   final String label;
+
+  /// Interval shooting running: shows a stop square.
+  final bool recording;
 
   @override
   Widget build(BuildContext context) {
@@ -77,12 +107,18 @@ class ShutterButton extends StatelessWidget {
       child: GestureDetector(
         onTap: busy ? null : onTap,
         child: Container(
-          width: 78,
-          height: 78,
+          width: 80,
+          height: 80,
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
-          child: DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, color: busy ? Colors.grey : Colors.white),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            decoration: BoxDecoration(
+              shape: recording ? BoxShape.rectangle : BoxShape.circle,
+              borderRadius: recording ? BorderRadius.circular(14) : null,
+              color: recording ? Colors.redAccent : (busy ? Colors.grey : Colors.white),
+            ),
+            margin: EdgeInsets.all(recording ? 16 : 0),
             child: busy
                 ? const Padding(
                     padding: EdgeInsets.all(18),
@@ -107,7 +143,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.white54
+      ..color = Colors.white38
       ..strokeWidth = 1;
     for (var i = 1; i < 3; i++) {
       canvas.drawLine(Offset(size.width * i / 3, 0), Offset(size.width * i / 3, size.height), p);
@@ -119,26 +155,23 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Steadiness pill: green when steady, amber while moving.
-class StabilityIndicator extends StatelessWidget {
-  const StabilityIndicator({super.key, required this.steady, required this.steadyLabel, required this.holdLabel});
-  final bool steady;
-  final String steadyLabel;
-  final String holdLabel;
+/// Small status pill (steadiness, GPS).
+class StatusPill extends StatelessWidget {
+  const StatusPill({super.key, required this.icon, required this.text, required this.color});
+  final IconData icon;
+  final String text;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final color = steady ? Colors.greenAccent : Colors.amber;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(16)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(steady ? Icons.check_circle : Icons.vibration, size: 14, color: color),
-        const SizedBox(width: 5),
-        Text(steady ? steadyLabel : holdLabel, style: TextStyle(color: color, fontSize: 12)),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(16)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        ]),
+      );
 }
 
 class FocusReticle extends StatelessWidget {
@@ -147,11 +180,11 @@ class FocusReticle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 68,
-        height: 68,
+        width: 70,
+        height: 70,
         decoration: BoxDecoration(
-          border: Border.all(color: locked ? Colors.redAccent : Colors.amber, width: 2),
-          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: locked ? Colors.redAccent : const Color(0xFFFFB300), width: 2),
+          borderRadius: BorderRadius.circular(10),
         ),
       );
 }

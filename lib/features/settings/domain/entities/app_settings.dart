@@ -4,6 +4,15 @@ enum PhotoFormat { jpeg, heic }
 
 enum BurstMode { off, auto, on }
 
+/// How saved files are named.
+enum FileNameMode {
+  /// PREFIX_20261210_001530_001.jpg
+  dateTime,
+
+  /// PREFIX_0001.jpg
+  counter,
+}
+
 class AppSettings {
   const AppSettings({
     this.quality = PhotoQuality.max,
@@ -15,8 +24,15 @@ class AppSettings {
     this.extensions = false,
     this.grid = false,
     this.languageCode = 'system',
-    this.themeMode = 'system',
+    this.themeMode = 'dark',
     this.onboardingDone = false,
+    this.filePrefix = 'TS',
+    this.fileNameMode = FileNameMode.dateTime,
+    this.photoCounter = 0,
+    this.timerSeconds = 0,
+    this.intervalSeconds = 0,
+    this.touchToShoot = false,
+    this.shutterSound = true,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -35,7 +51,21 @@ class AppSettings {
       languageCode: (j['languageCode'] as String?) ?? d.languageCode,
       themeMode: (j['themeMode'] as String?) ?? d.themeMode,
       onboardingDone: (j['onboardingDone'] as bool?) ?? d.onboardingDone,
+      filePrefix: sanitizePrefix((j['filePrefix'] as String?) ?? d.filePrefix),
+      fileNameMode: pick(FileNameMode.values, j['fileNameMode'], d.fileNameMode),
+      photoCounter: (j['photoCounter'] as num?)?.toInt() ?? d.photoCounter,
+      timerSeconds: (j['timerSeconds'] as num?)?.toInt() ?? d.timerSeconds,
+      intervalSeconds: (j['intervalSeconds'] as num?)?.toInt() ?? d.intervalSeconds,
+      touchToShoot: (j['touchToShoot'] as bool?) ?? d.touchToShoot,
+      shutterSound: (j['shutterSound'] as bool?) ?? d.shutterSound,
     );
+  }
+
+  /// Keeps file-name prefixes safe: letters, digits, '-', '_' (max 24 chars).
+  static String sanitizePrefix(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_');
+    final cut = cleaned.length > 24 ? cleaned.substring(0, 24) : cleaned;
+    return cut.isEmpty ? 'TS' : cut;
   }
 
   final PhotoQuality quality;
@@ -54,6 +84,21 @@ class AppSettings {
   final String themeMode;
   final bool onboardingDone;
 
+  /// File-name prefix, see [FileNameMode].
+  final String filePrefix;
+  final FileNameMode fileNameMode;
+
+  /// Running index; also available as a watermark field.
+  final int photoCounter;
+
+  /// Countdown before each shot (0 = off).
+  final int timerSeconds;
+
+  /// Repeat shooting every N seconds (0 = off).
+  final int intervalSeconds;
+  final bool touchToShoot;
+  final bool shutterSound;
+
   AppSettings copyWith({
     PhotoQuality? quality,
     PhotoFormat? format,
@@ -66,6 +111,13 @@ class AppSettings {
     String? languageCode,
     String? themeMode,
     bool? onboardingDone,
+    String? filePrefix,
+    FileNameMode? fileNameMode,
+    int? photoCounter,
+    int? timerSeconds,
+    int? intervalSeconds,
+    bool? touchToShoot,
+    bool? shutterSound,
   }) =>
       AppSettings(
         quality: quality ?? this.quality,
@@ -79,6 +131,13 @@ class AppSettings {
         languageCode: languageCode ?? this.languageCode,
         themeMode: themeMode ?? this.themeMode,
         onboardingDone: onboardingDone ?? this.onboardingDone,
+        filePrefix: filePrefix == null ? this.filePrefix : sanitizePrefix(filePrefix),
+        fileNameMode: fileNameMode ?? this.fileNameMode,
+        photoCounter: photoCounter ?? this.photoCounter,
+        timerSeconds: timerSeconds ?? this.timerSeconds,
+        intervalSeconds: intervalSeconds ?? this.intervalSeconds,
+        touchToShoot: touchToShoot ?? this.touchToShoot,
+        shutterSound: shutterSound ?? this.shutterSound,
       );
 
   Map<String, dynamic> toJson() => {
@@ -93,5 +152,12 @@ class AppSettings {
         'languageCode': languageCode,
         'themeMode': themeMode,
         'onboardingDone': onboardingDone,
+        'filePrefix': filePrefix,
+        'fileNameMode': fileNameMode.name,
+        'photoCounter': photoCounter,
+        'timerSeconds': timerSeconds,
+        'intervalSeconds': intervalSeconds,
+        'touchToShoot': touchToShoot,
+        'shutterSound': shutterSound,
       };
 }

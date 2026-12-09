@@ -43,7 +43,7 @@ void main() {
         stability: stability,
         lightMeter: FakeLight(lowLight),
         scoreSharpness: ScoreSharpness(FakeScorer(scores)),
-        applyWatermark: ApplyWatermark(camera, storage),
+        applyWatermark: ApplyWatermark(camera),
         storage: storage,
         photos: photos,
         location: FakeLocation(location ??
@@ -113,7 +113,8 @@ void main() {
   test('watermark off stores the plain photo in app storage', () async {
     final r = await run(build(), settings: const AppSettings(watermarkEnabled: false, burst: BurstMode.off));
     expect(camera.stamped, isEmpty);
-    expect(r.valueOrNull!.record.path, contains('out_'));
+    expect(r.valueOrNull!.record.path, contains('TS_'));
+    expect(r.valueOrNull!.record.path, endsWith('_001.jpg'));
   });
 
   test('save original keeps an unstamped copy', () async {

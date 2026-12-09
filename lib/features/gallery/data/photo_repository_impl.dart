@@ -71,4 +71,27 @@ class PhotoRepositoryImpl implements PhotoRepository {
     if (record.id == null) return;
     await (_db.delete(_db.photos)..where((t) => t.id.equals(record.id!))).go();
   }
+
+  @override
+  Future<PhotoRecord> updatePath(PhotoRecord record, String newPath) async {
+    if (record.id != null) {
+      await (_db.update(_db.photos)..where((t) => t.id.equals(record.id!))).write(PhotosCompanion(path: Value(newPath)));
+    }
+    return PhotoRecord(
+      id: record.id,
+      path: newPath,
+      originalPath: record.originalPath,
+      takenAt: record.takenAt,
+      latitude: record.latitude,
+      longitude: record.longitude,
+      accuracyMeters: record.accuracyMeters,
+      address: record.address,
+      isMockLocation: record.isMockLocation,
+      width: record.width,
+      height: record.height,
+      sizeBytes: record.sizeBytes,
+      sharpness: record.sharpness,
+      note: record.note,
+    );
+  }
 }

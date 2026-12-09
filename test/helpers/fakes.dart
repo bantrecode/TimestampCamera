@@ -104,6 +104,16 @@ class FakeStorage implements PhotoStorage {
 
   @override
   Future<void> copyFile(String from, String to) async => File(from).copySync(to);
+
+  @override
+  Future<String> pathForName(String baseName, {String ext = "jpg"}) async => "${dir.path}/$baseName.$ext";
+
+  @override
+  Future<String> rename(String path, String newBaseName) async {
+    final target = "${File(path).parent.path}/$newBaseName.jpg";
+    File(path).renameSync(target);
+    return target;
+  }
 }
 
 class FakePhotos implements PhotoRepository {
@@ -118,6 +128,9 @@ class FakePhotos implements PhotoRepository {
 
   @override
   Future<void> delete(PhotoRecord r) async => items.remove(r);
+
+  @override
+  Future<PhotoRecord> updatePath(PhotoRecord r, String newPath) async => r;
 }
 
 class FakeLocation implements LocationRepository {

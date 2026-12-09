@@ -89,6 +89,8 @@ class CameraRepositoryImpl implements CameraRepository {
           altitude: r.altitude,
           timestampMillis: r.timestampMillis,
           logoPath: r.logoPath,
+          font: r.font,
+          marginScale: r.marginScale,
         ));
         return CapturedFrame(path: out.path, width: out.width, height: out.height, sizeBytes: out.fileSizeBytes);
       }, code: FailureCode.watermarkFailed);

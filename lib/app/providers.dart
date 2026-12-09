@@ -70,10 +70,7 @@ final headingRepositoryProvider = Provider<HeadingRepository>((ref) => HeadingRe
 final saveToGalleryProvider = Provider((ref) => SaveToGallery(ref.watch(deviceGalleryProvider)));
 final getCurrentLocationProvider = Provider((ref) => GetCurrentLocation(ref.watch(locationRepositoryProvider)));
 final scoreSharpnessProvider = Provider((ref) => ScoreSharpness(SharpnessScorerImpl()));
-final applyWatermarkProvider = Provider((ref) => ApplyWatermark(
-      ref.watch(cameraRepositoryProvider),
-      ref.watch(photoStorageProvider),
-    ));
+final applyWatermarkProvider = Provider((ref) => ApplyWatermark(ref.watch(cameraRepositoryProvider)));
 
 final capturePhotoProvider = Provider((ref) => CapturePhoto(
       camera: ref.watch(cameraRepositoryProvider),

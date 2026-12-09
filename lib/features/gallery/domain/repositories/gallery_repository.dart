@@ -6,6 +6,7 @@ abstract class PhotoRepository {
   Stream<List<PhotoRecord>> watchAll();
   Future<PhotoRecord> insert(PhotoRecord record);
   Future<void> delete(PhotoRecord record);
+  Future<PhotoRecord> updatePath(PhotoRecord record, String newPath);
 }
 
 /// The phone's system gallery.

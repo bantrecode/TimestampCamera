@@ -38,6 +38,8 @@ object WatermarkRenderer {
         val position = args["position"] as String
         val align = args["align"] as String
         val bold = args["bold"] as Boolean
+        val font = (args["font"] as String?) ?: "sans"
+        val marginScale = ((args["marginScale"] as Number?)?.toFloat() ?: 1f).coerceIn(0f, 4f)
         val quality = (args["jpegQuality"] as Number).toInt().coerceIn(1, 100)
 
         val srcExif = ExifInterface(input.absolutePath)
@@ -72,7 +74,7 @@ object WatermarkRenderer {
             canvas.concat(toRaw)
             val logo = (args["logoPath"] as String?)?.let { loadLogo(it, dispW * fontScale * 4) }
             try {
-                if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo)
+                if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale)
             } finally {
                 logo?.recycle()
             }
@@ -85,6 +87,15 @@ object WatermarkRenderer {
 
         copyExif(input, output, args)
         return CameraController.describeFile(output)
+    }
+
+    private fun familyFor(font: String): String = when (font) {
+        "serif" -> "serif"
+        "mono" -> "monospace"
+        "condensed" -> "sans-serif-condensed"
+        "rounded" -> "sans-serif-medium"
+        "handwriting" -> "cursive"
+        else -> "sans-serif"
     }
 
     /** Decodes a logo downsampled to roughly [targetHeight] pixels tall. */
@@ -111,12 +122,14 @@ object WatermarkRenderer {
         align: String,
         bold: Boolean,
         logo: Bitmap?,
+        font: String,
+        marginScale: Float,
     ) {
         val textSize = w * fontScale
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.textSize = textSize
             color = textColor
-            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = Typeface.create(familyFor(font), if (bold) Typeface.BOLD else Typeface.NORMAL)
             alpha = (255 * opacity).toInt()
             setShadowLayer(textSize * 0.08f, 0f, textSize * 0.04f, 0xCC000000.toInt())
         }
@@ -124,7 +137,7 @@ object WatermarkRenderer {
         val glyphH = fm.descent - fm.ascent
         val lineH = glyphH * 1.15f
         val pad = textSize * 0.6f
-        val margin = w * 0.025f
+        val margin = w * 0.025f * marginScale
 
         // Logo is two text lines tall, keeping its aspect ratio.
         val logoH = if (logo != null) glyphH * 2.2f else 0f

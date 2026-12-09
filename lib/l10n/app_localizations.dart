@@ -782,6 +782,186 @@ abstract class AppLocalizations {
   /// **'Logo'**
   String get logo;
 
+  /// No description provided for @sectionFileNaming.
+  ///
+  /// In en, this message translates to:
+  /// **'File names'**
+  String get sectionFileNaming;
+
+  /// No description provided for @filePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'File name prefix'**
+  String get filePrefix;
+
+  /// No description provided for @nameModeDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date + time'**
+  String get nameModeDateTime;
+
+  /// No description provided for @nameModeCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter'**
+  String get nameModeCounter;
+
+  /// No description provided for @exampleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {name}'**
+  String exampleName(String name);
+
+  /// No description provided for @resetCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset photo counter'**
+  String get resetCounter;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @renameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename photo'**
+  String get renameTitle;
+
+  /// No description provided for @fileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get fileNameLabel;
+
+  /// No description provided for @renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed'**
+  String get renamed;
+
+  /// No description provided for @renameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename'**
+  String get renameFailed;
+
+  /// No description provided for @timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get timer;
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @quickOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick options'**
+  String get quickOptions;
+
+  /// No description provided for @intervalShooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval shooting'**
+  String get intervalShooting;
+
+  /// No description provided for @intervalRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording {count} shots'**
+  String intervalRunning(int count);
+
+  /// No description provided for @touchToShoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch screen to shoot'**
+  String get touchToShoot;
+
+  /// No description provided for @shutterSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutter sound'**
+  String get shutterSound;
+
+  /// No description provided for @gpsSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding GPS...'**
+  String get gpsSearching;
+
+  /// No description provided for @gpsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS ready'**
+  String get gpsOk;
+
+  /// No description provided for @font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get font;
+
+  /// No description provided for @fontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans'**
+  String get fontSans;
+
+  /// No description provided for @fontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get fontSerif;
+
+  /// No description provided for @fontMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospace'**
+  String get fontMono;
+
+  /// No description provided for @fontCondensed.
+  ///
+  /// In en, this message translates to:
+  /// **'Condensed'**
+  String get fontCondensed;
+
+  /// No description provided for @fontRounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded'**
+  String get fontRounded;
+
+  /// No description provided for @fontHandwriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting'**
+  String get fontHandwriting;
+
+  /// No description provided for @margin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get margin;
+
+  /// No description provided for @fieldSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get fieldSpeed;
+
+  /// No description provided for @fieldIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo number'**
+  String get fieldIndex;
+
   /// No description provided for @chooseLogo.
   ///
   /// In en, this message translates to:

@@ -439,6 +439,22 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         }
     }
 
+    private func watermarkFont(_ key: String, size: CGFloat, bold: Bool) -> UIFont {
+        let names: [String: (String, String)] = [
+            "serif": ("Georgia", "Georgia-Bold"),
+            "mono": ("Menlo-Regular", "Menlo-Bold"),
+            "condensed": ("AvenirNextCondensed-Medium", "AvenirNextCondensed-Bold"),
+            "handwriting": ("MarkerFelt-Thin", "MarkerFelt-Wide"),
+        ]
+        if key == "rounded" {
+            let base = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .medium)
+            if let d = base.fontDescriptor.withDesign(.rounded) { return UIFont(descriptor: d, size: size) }
+            return base
+        }
+        if let pair = names[key], let f = UIFont(name: bold ? pair.1 : pair.0, size: size) { return f }
+        return bold ? UIFont.boldSystemFont(ofSize: size) : UIFont.systemFont(ofSize: size)
+    }
+
     private func color(_ argb: Int, opacity: Double) -> UIColor {
         let a = Double((argb >> 24) & 0xFF) / 255
         let r = Double((argb >> 16) & 0xFF) / 255
@@ -458,6 +474,8 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         let position = args["position"] as? String ?? "bottomLeft"
         let align = args["align"] as? String ?? "left"
         let bold = args["bold"] as? Bool ?? false
+        let fontKey = args["font"] as? String ?? "sans"
+        let marginScale = CGFloat(max(0, min(4, args["marginScale"] as? Double ?? 1)))
         let quality = CGFloat(max(1, min(100, args["jpegQuality"] as? Int ?? 95))) / 100
 
         guard let image = UIImage(contentsOfFile: inputPath), let srcRef = CGImageSourceCreateWithURL(URL(fileURLWithPath: inputPath) as CFURL, nil) else {
@@ -473,14 +491,14 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             let logo = (args["logoPath"] as? String).flatMap { UIImage(contentsOfFile: $0) }
             guard !lines.isEmpty || logo != nil else { return }
             let fontSize = size.width * fontScale
-            let font = bold ? UIFont.boldSystemFont(ofSize: fontSize) : UIFont.systemFont(ofSize: fontSize)
+            let font = self.watermarkFont(fontKey, size: fontSize, bold: bold)
             let shadow = NSShadow()
             shadow.shadowColor = UIColor.black.withAlphaComponent(0.8)
             shadow.shadowBlurRadius = fontSize * 0.08
             shadow.shadowOffset = CGSize(width: 0, height: fontSize * 0.04)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor, .shadow: shadow]
             let pad = fontSize * 0.6
-            let margin = size.width * 0.025
+            let margin = size.width * 0.025 * marginScale
             let lineH = font.lineHeight * 1.15
             let widths = lines.map { ($0 as NSString).size(withAttributes: attrs).width }
             let logoH = logo == nil ? 0 : font.lineHeight * 2.2

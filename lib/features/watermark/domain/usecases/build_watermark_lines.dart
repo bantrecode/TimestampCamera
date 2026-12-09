@@ -9,6 +9,7 @@ class WatermarkData {
     this.location,
     this.address,
     this.headingDegrees,
+    this.index = 0,
     this.noLocationText = 'No location',
     this.locale,
   });
@@ -18,6 +19,7 @@ class WatermarkData {
   final LocationInfo? location;
   final String? address;
   final double? headingDegrees;
+  final int index;
   final String noLocationText;
   final String? locale;
 }
@@ -70,6 +72,11 @@ abstract final class BuildWatermarkLines {
         case WatermarkField.altitude:
           final alt = data.location?.altitude;
           if (alt != null) lines.add('${alt.round()} m');
+        case WatermarkField.speed:
+          final s = data.location?.speedMps;
+          if (s != null) lines.add('${(s * 3.6).toStringAsFixed(1)} km/h');
+        case WatermarkField.photoIndex:
+          if (data.index > 0) lines.add('#${data.index.toString().padLeft(4, '0')}');
         case WatermarkField.compass:
           final h = data.headingDegrees;
           if (h != null) lines.add(compassLabel(h));

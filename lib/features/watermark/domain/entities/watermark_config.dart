@@ -1,5 +1,8 @@
 /// Items that can be stamped on a photo.
-enum WatermarkField { dateTime, timezone, coordinates, address, altitude, compass, note, project, author }
+enum WatermarkField { dateTime, timezone, coordinates, address, altitude, speed, compass, photoIndex, note, project, author }
+
+/// Font choices. Each maps to a native typeface on Android and iOS.
+enum WatermarkFont { sans, serif, mono, condensed, rounded, handwriting }
 
 enum WatermarkPosition { topLeft, topRight, bottomLeft, bottomRight, bottomCenter }
 
@@ -27,6 +30,8 @@ class WatermarkConfig {
     this.authorName = '',
     this.utcOffsetMinutes,
     this.logoPath = '',
+    this.font = WatermarkFont.sans,
+    this.marginScale = 1.0,
   });
 
   factory WatermarkConfig.fromJson(Map<String, dynamic> json) {
@@ -62,6 +67,8 @@ class WatermarkConfig {
       authorName: (json['authorName'] as String?) ?? '',
       utcOffsetMinutes: (json['utcOffsetMinutes'] as num?)?.toInt(),
       logoPath: (json['logoPath'] as String?) ?? '',
+      font: enumOf(WatermarkFont.values, json['font'], d.font),
+      marginScale: ((json['marginScale'] as num?)?.toDouble() ?? d.marginScale).clamp(0.0, 4.0),
     );
   }
 
@@ -89,6 +96,11 @@ class WatermarkConfig {
   /// Local path of the logo image; empty means none.
   final String logoPath;
 
+  final WatermarkFont font;
+
+  /// Multiplier for the distance between the block and the photo edge.
+  final double marginScale;
+
   WatermarkConfig copyWith({
     String? templateId,
     List<WatermarkField>? fields,
@@ -105,6 +117,8 @@ class WatermarkConfig {
     String? authorName,
     int? utcOffsetMinutes,
     String? logoPath,
+    WatermarkFont? font,
+    double? marginScale,
     bool clearUtcOffset = false,
   }) =>
       WatermarkConfig(
@@ -123,6 +137,8 @@ class WatermarkConfig {
         authorName: authorName ?? this.authorName,
         utcOffsetMinutes: clearUtcOffset ? null : (utcOffsetMinutes ?? this.utcOffsetMinutes),
         logoPath: logoPath ?? this.logoPath,
+        font: font ?? this.font,
+        marginScale: marginScale ?? this.marginScale,
       );
 
   Map<String, dynamic> toJson() => {
@@ -141,6 +157,8 @@ class WatermarkConfig {
         'authorName': authorName,
         'utcOffsetMinutes': utcOffsetMinutes,
         'logoPath': logoPath,
+        'font': font.name,
+        'marginScale': marginScale,
       };
 
   @override

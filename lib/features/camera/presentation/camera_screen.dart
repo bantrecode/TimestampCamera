@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/router.dart';
+import '../../../core/constants/quality_thresholds.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../location/domain/entities/location_info.dart';
 import '../../watermark/domain/usecases/build_watermark_lines.dart';
@@ -16,6 +17,7 @@ import 'camera_view_model.dart';
 import 'failure_text.dart';
 import 'widgets/camera_controls.dart';
 import 'widgets/camera_preview.dart';
+import 'widgets/quick_options_sheet.dart';
 
 final _clockProvider = StreamProvider.autoDispose<DateTime>(
   (ref) => Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now()),
@@ -60,10 +62,21 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final l = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final vm = ref.read(cameraViewModelProvider.notifier);
+    final settings = ref.read(settingsProvider);
+
+    if (ref.read(cameraViewModelProvider).countdown != null) {
+      vm.cancelCountdown();
+      return;
+    }
+    if (settings.intervalSeconds > 0) {
+      await vm.toggleInterval(noLocationText: l.noLocation, locale: locale);
+      return;
+    }
     final r = await vm.capture(noLocationText: l.noLocation, locale: locale);
     if (!mounted || r == null) return;
     r.when(
-      ok: (report) => context.push(AppRoutes.view, extra: ViewArgs(record: report.outcome.record, blurry: report.outcome.blurry, lowLight: report.outcome.lowLight, justCaptured: true, saved: report.saved)),
+      ok: (report) => context.push(AppRoutes.view,
+          extra: ViewArgs(record: report.outcome.record, blurry: report.outcome.blurry, lowLight: report.outcome.lowLight, justCaptured: true, saved: report.saved)),
       err: (f) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failureText(l, f)))),
     );
   }
@@ -72,166 +85,184 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final ui = ref.watch(cameraViewModelProvider);
-    final settings = ref.watch(settingsProvider);
     final vm = ref.read(cameraViewModelProvider.notifier);
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: switch (ui.phase) {
-          CameraPhase.permissionDenied => _Message(
-              text: l.cameraPermissionNeeded,
-              action: l.openSettings,
-              onAction: openAppSettings,
-              secondary: l.retry,
-              onSecondary: vm.start,
-            ),
-          CameraPhase.error => _Message(
-              text: failureText(l, ui.failure),
-              action: l.retry,
-              onAction: vm.start,
-            ),
-          CameraPhase.initializing => const Center(child: CircularProgressIndicator()),
-          CameraPhase.ready => _buildReady(context, l, ui, settings, vm),
-        },
-      ),
+      body: switch (ui.phase) {
+        CameraPhase.permissionDenied => SafeArea(
+            child: _Message(text: l.cameraPermissionNeeded, action: l.openSettings, onAction: openAppSettings, secondary: l.retry, onSecondary: vm.start),
+          ),
+        CameraPhase.error => SafeArea(child: _Message(text: failureText(l, ui.failure), action: l.retry, onAction: vm.start)),
+        CameraPhase.initializing => const Center(child: CircularProgressIndicator()),
+        CameraPhase.ready => _buildReady(context, l, ui, vm),
+      },
     );
   }
 
-  Widget _buildReady(BuildContext context, AppLocalizations l, CameraUiState ui, dynamic settings, CameraViewModel vm) {
+  Widget _buildReady(BuildContext context, AppLocalizations l, CameraUiState ui, CameraViewModel vm) {
+    final settings = ref.watch(settingsProvider);
     final latest = ref.watch(photosProvider).value?.firstOrNull;
     final motion = ref.watch(motionStreamProvider).value;
-    final steady = motion == null || motion < 0.35;
+    final steady = motion == null || motion < QualityThresholds.steadyMotion;
+    final loc = ref.watch(locationStreamProvider).value;
     final aspect = CameraPreviewTexture.aspectOf(ui.status);
+    final padding = MediaQuery.paddingOf(context);
 
-    return Column(
+    return Stack(
       children: [
-        // Top bar
-        SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              FlashButton(mode: ui.flash, onTap: vm.cycleFlash, tooltip: l.flash),
-              IconButton(
-                tooltip: l.grid,
-                color: settings.grid ? Colors.amber : Colors.white,
-                icon: const Icon(Icons.grid_on),
-                onPressed: () => ref.read(settingsProvider.notifier).update((s) => s.copyWith(grid: !s.grid)),
-              ),
-              const Spacer(),
-              StabilityIndicator(steady: steady, steadyLabel: l.steady, holdLabel: l.holdSteady),
-              const Spacer(),
-              IconButton(
-                tooltip: l.lockFocus,
-                color: ui.focusLocked ? Colors.redAccent : Colors.white,
-                icon: Icon(ui.focusLocked ? Icons.lock : Icons.lock_open),
-                onPressed: vm.toggleFocusLock,
-              ),
-              IconButton(tooltip: l.settings, color: Colors.white, icon: const Icon(Icons.settings), onPressed: () => _openAndRestart(AppRoutes.settings)),
-            ],
-          ),
-        ),
-        // Preview (honest 4:3 area; the saved photo has the same framing)
-        Expanded(
+        // Preview: exact 4:3 frame, same framing as the saved photo.
+        Positioned.fill(
+          top: padding.top + 64,
+          bottom: 190 + padding.bottom,
           child: Center(
-            child: LayoutBuilder(builder: (context, c) {
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: (_) => _baseZoom = ui.status.zoom,
-                onScaleUpdate: (d) {
-                  if (d.pointerCount >= 2) vm.setZoom(_baseZoom * d.scale);
-                },
-                onTapUp: (d) {
-                  final box = context.findRenderObject() as RenderBox;
-                  final size = box.size;
-                  final fit = _fittedSize(size, aspect);
-                  final dx = (size.width - fit.width) / 2;
-                  final dy = (size.height - fit.height) / 2;
-                  final x = (d.localPosition.dx - dx) / fit.width;
-                  final y = (d.localPosition.dy - dy) / fit.height;
-                  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) vm.focusAt(Offset(x, y));
-                },
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CameraPreviewTexture(
-                      status: ui.status,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (settings.grid) const GridLines(),
-                          if (settings.watermarkEnabled) _LiveWatermark(),
-                          if (ui.focusPoint != null)
-                            Align(
-                              alignment: Alignment(ui.focusPoint!.dx * 2 - 1, ui.focusPoint!.dy * 2 - 1),
-                              child: FocusReticle(locked: ui.focusLocked),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (ui.status.maxEv > ui.status.minEv)
-                      Positioned(
-                        right: 0,
-                        top: 40,
-                        bottom: 40,
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: SizedBox(
-                            width: 200,
-                            child: Slider(
-                              min: ui.status.minEv,
-                              max: ui.status.maxEv,
-                              value: ui.ev.clamp(ui.status.minEv, ui.status.maxEv),
-                              onChanged: vm.setEv,
-                            ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onScaleStart: (_) => _baseZoom = ui.status.zoom,
+              onScaleUpdate: (d) {
+                if (d.pointerCount >= 2) vm.setZoom(_baseZoom * d.scale);
+              },
+              onTapUp: (d) {
+                final box = context.findRenderObject() as RenderBox;
+                // Convert the tap into preview-relative coordinates.
+                final area = Size(box.size.width, box.size.height - (padding.top + 64) - (190 + padding.bottom));
+                final fit = _fittedSize(area, aspect);
+                final dx = (area.width - fit.width) / 2;
+                final dy = (area.height - fit.height) / 2;
+                final x = (d.localPosition.dx - dx) / fit.width;
+                final y = (d.localPosition.dy - (padding.top + 64) - dy) / fit.height;
+                if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+                  vm.focusAt(Offset(x, y));
+                  if (settings.touchToShoot) _shoot();
+                }
+              },
+              child: Stack(alignment: Alignment.center, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CameraPreviewTexture(
+                    status: ui.status,
+                    child: Stack(fit: StackFit.expand, children: [
+                      if (settings.grid) const GridLines(),
+                      if (settings.watermarkEnabled) _LiveWatermark(index: settings.photoCounter + 1),
+                      if (ui.focusPoint != null)
+                        Align(
+                          alignment: Alignment(ui.focusPoint!.dx * 2 - 1, ui.focusPoint!.dy * 2 - 1),
+                          child: FocusReticle(locked: ui.focusLocked),
+                        ),
+                    ]),
+                  ),
+                ),
+                if (ui.status.maxEv > ui.status.minEv)
+                  Positioned(
+                    right: 0,
+                    top: 24,
+                    bottom: 24,
+                    child: RotatedBox(
+                      quarterTurns: 3,
+                      child: SizedBox(
+                        width: 180,
+                        child: SliderTheme(
+                          data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8)),
+                          child: Slider(
+                            min: ui.status.minEv,
+                            max: ui.status.maxEv,
+                            value: ui.ev.clamp(ui.status.minEv, ui.status.maxEv),
+                            onChanged: vm.setEv,
                           ),
                         ),
                       ),
-                    Positioned(bottom: 8, child: ZoomButtons(status: ui.status, onZoom: vm.setZoom)),
-                  ],
-                ),
-              );
-            }),
+                    ),
+                  ),
+                if (ui.countdown != null)
+                  Text('${ui.countdown}', style: const TextStyle(color: Colors.white, fontSize: 120, fontWeight: FontWeight.w200, shadows: [Shadow(blurRadius: 12)])),
+              ]),
+            ),
           ),
         ),
-        // Bottom bar
-        SizedBox(
-          height: 110,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              InkWell(
-                onTap: () => _openAndRestart(AppRoutes.gallery),
-                child: Semantics(
-                  label: l.gallery,
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white54),
-                      borderRadius: BorderRadius.circular(10),
-                      color: Colors.white10,
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: latest == null
-                        ? const Icon(Icons.photo_library, color: Colors.white)
-                        : Image.file(File(latest.path), fit: BoxFit.cover, cacheWidth: 160, errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.white)),
-                  ),
+
+        // Top bar
+        Positioned(
+          top: padding.top + 8,
+          left: 12,
+          right: 12,
+          child: Row(children: [
+            GlassButton(icon: flashIcon(ui.flash), tooltip: l.flash, active: ui.flash != FlashSetting.off, onTap: vm.cycleFlash),
+            const SizedBox(width: 8),
+            GlassButton(
+              icon: Icons.timer_outlined,
+              tooltip: l.timer,
+              active: settings.timerSeconds > 0 || settings.intervalSeconds > 0,
+              label: settings.timerSeconds > 0 ? '${settings.timerSeconds}s' : (settings.intervalSeconds > 0 ? '⟳${settings.intervalSeconds}s' : null),
+              onTap: () => showQuickOptions(context),
+            ),
+            const SizedBox(width: 8),
+            GlassButton(
+              icon: ui.focusLocked ? Icons.lock : Icons.lock_open,
+              tooltip: l.lockFocus,
+              active: ui.focusLocked,
+              onTap: vm.toggleFocusLock,
+            ),
+            const Spacer(),
+            GlassButton(icon: Icons.tune_rounded, tooltip: l.quickOptions, onTap: () => showQuickOptions(context)),
+            const SizedBox(width: 8),
+            GlassButton(icon: Icons.settings_rounded, tooltip: l.settings, onTap: () => _openAndRestart(AppRoutes.settings)),
+          ]),
+        ),
+        Positioned(
+          top: padding.top + 60,
+          left: 0,
+          right: 0,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            StatusPill(
+              icon: steady ? Icons.check_circle : Icons.vibration,
+              text: steady ? l.steady : l.holdSteady,
+              color: steady ? Colors.greenAccent : Colors.amber,
+            ),
+            const SizedBox(width: 8),
+            _gpsPill(l, loc),
+          ]),
+        ),
+
+        // Bottom panel
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            padding: EdgeInsets.only(bottom: padding.bottom + 12, top: 10),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xDD000000)]),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ZoomButtons(status: ui.status, onZoom: vm.setZoom),
+              const SizedBox(height: 14),
+              if (ui.intervalActive)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: StatusPill(icon: Icons.fiber_manual_record, text: l.intervalRunning(ui.intervalShots), color: Colors.redAccent),
                 ),
-              ),
-              ShutterButton(onTap: _shoot, busy: ui.capturing, label: l.shutter),
-              IconButton(
-                tooltip: l.flipCamera,
-                iconSize: 32,
-                color: Colors.white,
-                icon: const Icon(Icons.cameraswitch),
-                onPressed: ui.lenses.any((x) => x.type == LensType.front) ? vm.flipCamera : null,
-              ),
-            ],
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                _GalleryThumb(latestPath: latest?.path, label: l.gallery, onTap: () => _openAndRestart(AppRoutes.gallery)),
+                ShutterButton(onTap: _shoot, busy: ui.capturing && !ui.intervalActive, recording: ui.intervalActive || ui.countdown != null, label: l.shutter),
+                GlassButton(
+                  icon: Icons.cameraswitch_rounded,
+                  tooltip: l.flipCamera,
+                  onTap: ui.lenses.any((x) => x.type == LensType.front) ? vm.flipCamera : null,
+                ),
+              ]),
+            ]),
           ),
         ),
       ],
     );
+  }
+
+  Widget _gpsPill(AppLocalizations l, LocationResult? loc) {
+    final info = loc?.info;
+    if (loc == null) return StatusPill(icon: Icons.gps_not_fixed, text: l.gpsSearching, color: Colors.white70);
+    if (info == null) return StatusPill(icon: Icons.location_off, text: l.noLocation, color: Colors.orangeAccent);
+    final acc = info.accuracyMeters;
+    return StatusPill(icon: Icons.gps_fixed, text: acc == null ? l.gpsOk : '±${acc.round()} m', color: Colors.lightBlueAccent);
   }
 
   static Size _fittedSize(Size box, double aspect) {
@@ -245,8 +276,36 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
   }
 }
 
+class _GalleryThumb extends StatelessWidget {
+  const _GalleryThumb({required this.latestPath, required this.label, required this.onTap});
+  final String? latestPath;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(border: Border.all(color: Colors.white70, width: 2), borderRadius: BorderRadius.circular(14), color: Colors.white12),
+            clipBehavior: Clip.antiAlias,
+            child: latestPath == null
+                ? const Icon(Icons.photo_library_rounded, color: Colors.white)
+                : Image.file(File(latestPath!), fit: BoxFit.cover, cacheWidth: 160, errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.white)),
+          ),
+        ),
+      );
+}
+
 /// Live overlay driven by the same config and text builder as the final photo.
 class _LiveWatermark extends ConsumerWidget {
+  const _LiveWatermark({required this.index});
+  final int index;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
@@ -262,6 +321,7 @@ class _LiveWatermark extends ConsumerWidget {
         location: loc?.info,
         address: address.value,
         headingDegrees: heading,
+        index: index,
         noLocationText: l.noLocation,
         locale: Localizations.localeOf(context).toLanguageTag(),
       ),
@@ -288,7 +348,7 @@ class _Message extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.no_photography, color: Colors.white54, size: 64),
+            const Icon(Icons.no_photography_outlined, color: Colors.white54, size: 72),
             const SizedBox(height: 16),
             Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
             const SizedBox(height: 24),
@@ -298,3 +358,4 @@ class _Message extends StatelessWidget {
         ),
       );
 }
+
