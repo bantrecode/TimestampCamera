@@ -1,0 +1,368 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get appName => 'TimestampCamera';
+
+  @override
+  String get noLocation => 'Không có vị trí';
+
+  @override
+  String get cameraPermissionNeeded =>
+      'Cần quyền camera để chụp ảnh. Vui lòng cấp quyền trong Cài đặt.';
+
+  @override
+  String get openSettings => 'Mở Cài đặt';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get flash => 'Đèn flash';
+
+  @override
+  String get grid => 'Lưới';
+
+  @override
+  String get steady => 'Máy vững';
+
+  @override
+  String get holdSteady => 'Giữ vững máy';
+
+  @override
+  String get lockFocus => 'Khóa nét và phơi sáng';
+
+  @override
+  String get settings => 'Cài đặt';
+
+  @override
+  String get gallery => 'Thư viện';
+
+  @override
+  String get shutter => 'Chụp ảnh';
+
+  @override
+  String get flipCamera => 'Đổi camera';
+
+  @override
+  String get errPermission =>
+      'Bị từ chối quyền. Vui lòng cấp quyền trong Cài đặt.';
+
+  @override
+  String get errCameraBusy =>
+      'Camera đang được ứng dụng khác sử dụng. Hãy đóng nó rồi thử lại.';
+
+  @override
+  String get errOutOfMemory =>
+      'Không đủ bộ nhớ. Hãy giải phóng dung lượng rồi thử lại.';
+
+  @override
+  String get errCapture => 'Không chụp được ảnh. Vui lòng thử lại.';
+
+  @override
+  String get errWatermark => 'Không thể thêm watermark vào ảnh.';
+
+  @override
+  String get errSave => 'Không thể lưu ảnh.';
+
+  @override
+  String get errNotFound => 'Không tìm thấy ảnh.';
+
+  @override
+  String get errUnknown => 'Đã xảy ra lỗi. Vui lòng thử lại.';
+
+  @override
+  String get savedToGallery => 'Đã lưu vào album TimestampCamera';
+
+  @override
+  String get deletePhotoTitle => 'Xóa ảnh này?';
+
+  @override
+  String deletePhotosTitle(int count) {
+    return 'Xóa $count ảnh?';
+  }
+
+  @override
+  String get deletePhotoBody =>
+      'Ảnh sẽ bị xóa khỏi ứng dụng. Bản đã lưu trong thư viện máy không bị ảnh hưởng.';
+
+  @override
+  String get cancel => 'Hủy';
+
+  @override
+  String get delete => 'Xóa';
+
+  @override
+  String get photo => 'Ảnh';
+
+  @override
+  String get blurWarning => 'Ảnh có thể bị mờ, chụp lại?';
+
+  @override
+  String get retake => 'Chụp lại';
+
+  @override
+  String get lowLightWarning =>
+      'Ánh sáng yếu. Hãy bật đèn flash hoặc giữ máy vững hơn.';
+
+  @override
+  String get mockLocation => 'Vị trí có thể là giả lập';
+
+  @override
+  String get saved => 'Đã lưu';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get share => 'Chia sẻ';
+
+  @override
+  String selectedCount(int count) {
+    return 'Đã chọn $count';
+  }
+
+  @override
+  String get filterByDate => 'Lọc theo ngày';
+
+  @override
+  String get noPhotos => 'Chưa có ảnh nào';
+
+  @override
+  String get sectionPhoto => 'Ảnh';
+
+  @override
+  String get photoQuality => 'Chất lượng';
+
+  @override
+  String get qualityMax => 'Tối đa';
+
+  @override
+  String get qualityBalanced => 'Cân bằng';
+
+  @override
+  String get photoFormat => 'Định dạng';
+
+  @override
+  String get formatHint => 'HEIC chỉ dùng trên iOS; Android lưu JPEG.';
+
+  @override
+  String get extensions => 'Chế độ HDR / Ban đêm';
+
+  @override
+  String get extensionsHint => 'Dùng xử lý HDR hoặc ban đêm của máy khi có.';
+
+  @override
+  String get sectionAntiBlur => 'Chống mờ';
+
+  @override
+  String get burst => 'Chụp liên tiếp 3 ảnh (chọn ảnh nét nhất)';
+
+  @override
+  String get burstHint => 'Chụp 3 khung hình và giữ lại khung nét nhất.';
+
+  @override
+  String get burstOff => 'Tắt';
+
+  @override
+  String get burstAuto => 'Khi thiếu sáng';
+
+  @override
+  String get burstOn => 'Luôn bật';
+
+  @override
+  String get captureWhenSteady => 'Chụp khi máy ổn định';
+
+  @override
+  String get captureWhenSteadyHint =>
+      'Chờ tối đa 1 giây cho đến khi máy hết rung.';
+
+  @override
+  String get sectionWatermark => 'Watermark';
+
+  @override
+  String get watermarkEnabled => 'Thêm watermark';
+
+  @override
+  String get editWatermark => 'Chỉnh watermark';
+
+  @override
+  String get saveOriginal => 'Lưu thêm ảnh gốc';
+
+  @override
+  String get saveOriginalHint =>
+      'Giữ một bản không có watermark trong ứng dụng.';
+
+  @override
+  String get sectionApp => 'Ứng dụng';
+
+  @override
+  String get language => 'Ngôn ngữ';
+
+  @override
+  String get systemDefault => 'Theo hệ thống';
+
+  @override
+  String get theme => 'Giao diện';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
+  String get about => 'Giới thiệu và quyền riêng tư';
+
+  @override
+  String get aboutTagline =>
+      'Ảnh chất lượng cao, đóng dấu thời gian, địa điểm và ghi chú.';
+
+  @override
+  String get privacyTitle => 'Quyền riêng tư';
+
+  @override
+  String get privacyBody =>
+      'Mọi ảnh, vị trí và cài đặt chỉ lưu trên máy của bạn. Ứng dụng không có quảng cáo, không phân tích, không cần tài khoản. Yêu cầu mạng duy nhất là tra địa chỉ từ tọa độ (tùy chọn).';
+
+  @override
+  String get permCameraWhy => 'Camera: để chụp ảnh.';
+
+  @override
+  String get permLocationWhy =>
+      'Vị trí: để đóng dấu tọa độ và địa chỉ lên ảnh. Không bắt buộc.';
+
+  @override
+  String get permPhotosWhy => 'Thư viện ảnh: để lưu ảnh vào máy.';
+
+  @override
+  String get onb1Title => 'Chất lượng ảnh cao nhất';
+
+  @override
+  String get onb1Body =>
+      'Ảnh được chụp ở độ phân giải đầy đủ của cảm biến camera.';
+
+  @override
+  String get onb2Title => 'Thời gian, địa điểm, ghi chú';
+
+  @override
+  String get onb2Body =>
+      'Đóng dấu ngày giờ, GPS, địa chỉ và ghi chú của bạn trực tiếp lên ảnh.';
+
+  @override
+  String get onb3Title => 'Hoạt động ngoại tuyến';
+
+  @override
+  String get onb3Body =>
+      'Mọi thứ lưu trên máy. Không tài khoản, không theo dõi.';
+
+  @override
+  String get onb4Title => 'Quyền truy cập';
+
+  @override
+  String get next => 'Tiếp';
+
+  @override
+  String get grantAndStart => 'Cho phép và bắt đầu';
+
+  @override
+  String get fieldDateTime => 'Ngày giờ';
+
+  @override
+  String get fieldTimezone => 'Múi giờ';
+
+  @override
+  String get fieldCoordinates => 'Tọa độ';
+
+  @override
+  String get fieldAddress => 'Địa chỉ';
+
+  @override
+  String get fieldAltitude => 'Độ cao';
+
+  @override
+  String get fieldCompass => 'La bàn';
+
+  @override
+  String get fieldNote => 'Ghi chú';
+
+  @override
+  String get fieldProject => 'Tên dự án';
+
+  @override
+  String get fieldAuthor => 'Tên người chụp';
+
+  @override
+  String get tplMinimal => 'Tối giản';
+
+  @override
+  String get tplFull => 'Đầy đủ';
+
+  @override
+  String get tplDelivery => 'Giao hàng';
+
+  @override
+  String get tplConstruction => 'Công trường';
+
+  @override
+  String get tplAttendance => 'Chấm công';
+
+  @override
+  String get templates => 'Mẫu dựng sẵn';
+
+  @override
+  String get fieldsOrder => 'Trường hiển thị và thứ tự';
+
+  @override
+  String get texts => 'Văn bản';
+
+  @override
+  String get dateFormat => 'Định dạng ngày giờ';
+
+  @override
+  String get timezone => 'Múi giờ';
+
+  @override
+  String get size => 'Kích thước';
+
+  @override
+  String get opacity => 'Độ mờ';
+
+  @override
+  String get bold => 'In đậm';
+
+  @override
+  String get position => 'Vị trí';
+
+  @override
+  String get alignment => 'Căn lề';
+
+  @override
+  String get textColor => 'Màu chữ';
+
+  @override
+  String get backgroundColor => 'Màu nền';
+
+  @override
+  String get posTopLeft => 'Trên trái';
+
+  @override
+  String get posTopRight => 'Trên phải';
+
+  @override
+  String get posBottomLeft => 'Dưới trái';
+
+  @override
+  String get posBottomRight => 'Dưới phải';
+
+  @override
+  String get posBottomCenter => 'Giữa dưới';
+}

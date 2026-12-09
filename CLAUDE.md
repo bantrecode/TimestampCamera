@@ -289,10 +289,10 @@ Khi xong (hoặc hết thời gian), tạo `docs/REPORT.md` gồm:
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
-| 0. Khởi tạo | ⬜ Chưa làm | |
-| 1. Plugin camera native | ⬜ Chưa làm | |
-| 2. Chống mờ | ⬜ Chưa làm | |
-| 3. Watermark | ⬜ Chưa làm | |
-| 4. Thời gian và vị trí | ⬜ Chưa làm | |
-| 5. Ứng dụng hoàn chỉnh (MVP) | ⬜ Chưa làm | |
+| 0. Khởi tạo | ✅ Xong | |
+| 1. Plugin camera native | 🟡 Android xong (chưa test máy thật), iOS viết chưa build | |
+| 2. Chống mờ | ✅ Code + test | |
+| 3. Watermark | 🟡 Xong, thiếu golden test | |
+| 4. Thời gian và vị trí | ✅ Xong | |
+| 5. Ứng dụng hoàn chỉnh (MVP) | 🟡 Xong, chưa test máy thật | Xem docs/REPORT.md |
 | 6. Mở rộng | ⬜ Chưa làm | |

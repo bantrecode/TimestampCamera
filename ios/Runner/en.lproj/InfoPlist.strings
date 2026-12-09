@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "TimestampCamera needs the camera to take photos.";
+"NSLocationWhenInUseUsageDescription" = "Location is stamped on your photos (coordinates and address). It never leaves your phone.";
+"NSPhotoLibraryAddUsageDescription" = "Photos are saved to the TimestampCamera album in your library.";
+"NSPhotoLibraryUsageDescription" = "Allows saving photos to the TimestampCamera album.";

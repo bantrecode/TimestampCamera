@@ -1,0 +1,159 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../app/providers.dart';
+import '../../../app/router.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../camera/presentation/failure_text.dart';
+
+/// Shows one photo: right after capture (retake) or from the gallery.
+class PhotoViewScreen extends ConsumerStatefulWidget {
+  const PhotoViewScreen({super.key, required this.args});
+  final ViewArgs args;
+
+  @override
+  ConsumerState<PhotoViewScreen> createState() => _PhotoViewScreenState();
+}
+
+class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
+  late bool _saved = widget.args.saved;
+
+  Future<void> _save() async {
+    final l = AppLocalizations.of(context)!;
+    final r = await ref.read(saveToGalleryProvider).call(widget.args.record.path);
+    if (!mounted) return;
+    final f = r.failureOrNull;
+    setState(() => _saved = f == null);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(f == null ? l.savedToGallery : failureText(l, f))));
+  }
+
+  Future<void> _share() async {
+    await SharePlus.instance.share(ShareParams(files: [XFile(widget.args.record.path)]));
+  }
+
+  Future<void> _delete() async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.deletePhotoTitle),
+        content: Text(l.deletePhotoBody),
+        actions: [
+          TextButton(onPressed: () => c.pop(false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => c.pop(true), child: Text(l.delete)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final rec = widget.args.record;
+    await ref.read(photoRepositoryProvider).delete(rec);
+    await ref.read(photoStorageProvider).deleteFile(rec.path);
+    if (rec.originalPath != null) await ref.read(photoStorageProvider).deleteFile(rec.originalPath!);
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final a = widget.args;
+    final rec = a.record;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(l.photo)),
+      body: Column(
+        children: [
+          if (a.blurry) _Banner(icon: Icons.blur_on, text: l.blurWarning, color: Colors.orange, action: a.justCaptured ? l.retake : null, onAction: () => _retakeDelete()),
+          if (a.lowLight) _Banner(icon: Icons.light_mode, text: l.lowLightWarning, color: Colors.amber),
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 6,
+              child: Center(child: Image.file(File(rec.path), fit: BoxFit.contain, cacheWidth: 2048, errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.white54, size: 64))),
+            ),
+          ),
+          Container(
+            color: Colors.black87,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            width: double.infinity,
+            child: Text(
+              [
+                '${rec.width}×${rec.height}  ·  ${(rec.sizeBytes / 1048576).toStringAsFixed(1)} MB',
+                if (rec.address != null) rec.address!,
+                if (rec.latitude != null) '${rec.latitude!.toStringAsFixed(5)}, ${rec.longitude!.toStringAsFixed(5)}' else l.noLocation,
+                if (rec.isMockLocation) l.mockLocation,
+              ].join('\n'),
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              color: Colors.black87,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _Action(icon: _saved ? Icons.check_circle : Icons.download, label: _saved ? l.saved : l.save, onTap: _save),
+                  _Action(icon: Icons.share, label: l.share, onTap: _share),
+                  _Action(icon: Icons.delete_outline, label: l.delete, onTap: _delete),
+                  if (a.justCaptured) _Action(icon: Icons.camera_alt, label: l.retake, onTap: () => context.pop()),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _retakeDelete() async {
+    final rec = widget.args.record;
+    await ref.read(photoRepositoryProvider).delete(rec);
+    await ref.read(photoStorageProvider).deleteFile(rec.path);
+    if (mounted) context.pop();
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, color: Colors.white),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+          ]),
+        ),
+      );
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.text, required this.color, this.action, this.onAction});
+  final IconData icon;
+  final String text;
+  final Color color;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        color: color.withValues(alpha: 0.2),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 13))),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        ]),
+      );
+}

@@ -2,12 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>TimestampCamera needs the camera to take photos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location is stamped on your photos (coordinates and address). It never leaves your phone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Photos are saved to the TimestampCamera album in your library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allows saving photos to the TimestampCamera album.</string>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Timestamp Camera</string>
+	<string>TimestampCamera</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

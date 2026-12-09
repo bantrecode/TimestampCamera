@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "TimestampCamera cần camera để chụp ảnh.";
+"NSLocationWhenInUseUsageDescription" = "Vị trí được đóng dấu lên ảnh (tọa độ và địa chỉ). Dữ liệu không rời khỏi máy của bạn.";
+"NSPhotoLibraryAddUsageDescription" = "Ảnh được lưu vào album TimestampCamera trong thư viện của bạn.";
+"NSPhotoLibraryUsageDescription" = "Cho phép lưu ảnh vào album TimestampCamera.";

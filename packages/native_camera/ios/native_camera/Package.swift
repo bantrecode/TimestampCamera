@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "native_camera",
     platforms: [
-        .iOS("15.0")
+        .iOS("16.0")
     ],
     products: [
         .library(name: "native-camera", targets: ["native_camera"])

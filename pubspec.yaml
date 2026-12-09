@@ -1,7 +1,7 @@
 name: timestamp_camera
-description: "A new Flutter project."
+description: "Timestamp camera: max-quality photos stamped with time, GPS and notes."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.13.5
@@ -9,6 +9,7 @@ environment:
 dependencies:
   drift: ^2.35.4
   drift_flutter: ^0.3.1
+  exif: ^3.3.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -44,4 +45,5 @@ dev_dependencies:
   riverpod_generator: ^4.0.10
 
 flutter:
+  generate: true
   uses-material-design: true

@@ -1,0 +1,86 @@
+enum LensType { main, ultraWide, tele, front }
+
+enum FlashSetting { off, auto, on, torch }
+
+class LensOption {
+  const LensOption({required this.id, required this.type, required this.zoomRatio, this.maxWidth = 0, this.maxHeight = 0});
+  final String id;
+  final LensType type;
+  final double zoomRatio;
+  final int maxWidth;
+  final int maxHeight;
+}
+
+/// Live camera info shown by the UI.
+class CameraStatus {
+  const CameraStatus({
+    this.ready = false,
+    this.textureId,
+    this.previewWidth = 0,
+    this.previewHeight = 0,
+    this.rotationDegrees = 0,
+    this.mirrored = false,
+    this.zoom = 1,
+    this.minZoom = 1,
+    this.maxZoom = 1,
+    this.minEv = 0,
+    this.maxEv = 0,
+    this.activeLensId,
+  });
+
+  final bool ready;
+  final int? textureId;
+  final int previewWidth;
+  final int previewHeight;
+  final int rotationDegrees;
+  final bool mirrored;
+  final double zoom;
+  final double minZoom;
+  final double maxZoom;
+  final double minEv;
+  final double maxEv;
+  final String? activeLensId;
+}
+
+class CapturedFrame {
+  const CapturedFrame({required this.path, required this.width, required this.height, this.sizeBytes = 0});
+  final String path;
+  final int width;
+  final int height;
+  final int sizeBytes;
+}
+
+/// Parameters for the native watermark renderer (domain-level mirror).
+class StampRequest {
+  const StampRequest({
+    required this.inputPath,
+    required this.outputPath,
+    required this.lines,
+    required this.fontScale,
+    required this.textColor,
+    required this.backgroundColor,
+    required this.opacity,
+    required this.position,
+    required this.align,
+    required this.bold,
+    this.latitude,
+    this.longitude,
+    this.altitude,
+    this.timestampMillis,
+  });
+
+  final String inputPath;
+  final String outputPath;
+  final List<String> lines;
+  final double fontScale;
+  final int textColor;
+  final int backgroundColor;
+  final double opacity;
+  final String position;
+  final String align;
+  final bool bold;
+  final double? latitude;
+  final double? longitude;
+  final double? altitude;
+  final int? timestampMillis;
+}

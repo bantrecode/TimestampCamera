@@ -1,0 +1,146 @@
+/// Items that can be stamped on a photo.
+enum WatermarkField { dateTime, timezone, coordinates, address, altitude, compass, note, project, author }
+
+enum WatermarkPosition { topLeft, topRight, bottomLeft, bottomRight, bottomCenter }
+
+enum WatermarkAlign { left, center, right }
+
+/// User-editable watermark settings, persisted as JSON.
+class WatermarkConfig {
+  const WatermarkConfig({
+    this.templateId = 'full',
+    this.fields = const [
+      WatermarkField.dateTime,
+      WatermarkField.coordinates,
+      WatermarkField.address,
+    ],
+    this.dateFormatId = 'dmy24',
+    this.fontScale = 0.028,
+    this.textColor = 0xFFFFFFFF,
+    this.backgroundColor = 0x99000000,
+    this.opacity = 1.0,
+    this.position = WatermarkPosition.bottomLeft,
+    this.align = WatermarkAlign.left,
+    this.bold = false,
+    this.note = '',
+    this.projectName = '',
+    this.authorName = '',
+    this.utcOffsetMinutes,
+  });
+
+  factory WatermarkConfig.fromJson(Map<String, dynamic> json) {
+    const d = WatermarkConfig();
+    T enumOf<T extends Enum>(List<T> values, Object? name, T fallback) {
+      for (final v in values) {
+        if (v.name == name) return v;
+      }
+      return fallback;
+    }
+
+    final rawFields = json['fields'];
+    final fields = rawFields is List
+        ? [
+            for (final e in rawFields)
+              for (final f in WatermarkField.values)
+                if (f.name == e) f,
+          ]
+        : d.fields;
+    return WatermarkConfig(
+      templateId: (json['templateId'] as String?) ?? d.templateId,
+      fields: fields,
+      dateFormatId: (json['dateFormatId'] as String?) ?? d.dateFormatId,
+      fontScale: ((json['fontScale'] as num?)?.toDouble() ?? d.fontScale).clamp(0.01, 0.08),
+      textColor: (json['textColor'] as num?)?.toInt() ?? d.textColor,
+      backgroundColor: (json['backgroundColor'] as num?)?.toInt() ?? d.backgroundColor,
+      opacity: ((json['opacity'] as num?)?.toDouble() ?? d.opacity).clamp(0.0, 1.0),
+      position: enumOf(WatermarkPosition.values, json['position'], d.position),
+      align: enumOf(WatermarkAlign.values, json['align'], d.align),
+      bold: (json['bold'] as bool?) ?? d.bold,
+      note: (json['note'] as String?) ?? '',
+      projectName: (json['projectName'] as String?) ?? '',
+      authorName: (json['authorName'] as String?) ?? '',
+      utcOffsetMinutes: (json['utcOffsetMinutes'] as num?)?.toInt(),
+    );
+  }
+
+  final String templateId;
+
+  /// Enabled fields, in display order.
+  final List<WatermarkField> fields;
+  final String dateFormatId;
+
+  /// Font height as a fraction of image width.
+  final double fontScale;
+  final int textColor;
+  final int backgroundColor;
+  final double opacity;
+  final WatermarkPosition position;
+  final WatermarkAlign align;
+  final bool bold;
+  final String note;
+  final String projectName;
+  final String authorName;
+
+  /// Fixed UTC offset; null means the device timezone.
+  final int? utcOffsetMinutes;
+
+  WatermarkConfig copyWith({
+    String? templateId,
+    List<WatermarkField>? fields,
+    String? dateFormatId,
+    double? fontScale,
+    int? textColor,
+    int? backgroundColor,
+    double? opacity,
+    WatermarkPosition? position,
+    WatermarkAlign? align,
+    bool? bold,
+    String? note,
+    String? projectName,
+    String? authorName,
+    int? utcOffsetMinutes,
+    bool clearUtcOffset = false,
+  }) =>
+      WatermarkConfig(
+        templateId: templateId ?? this.templateId,
+        fields: fields ?? this.fields,
+        dateFormatId: dateFormatId ?? this.dateFormatId,
+        fontScale: fontScale ?? this.fontScale,
+        textColor: textColor ?? this.textColor,
+        backgroundColor: backgroundColor ?? this.backgroundColor,
+        opacity: opacity ?? this.opacity,
+        position: position ?? this.position,
+        align: align ?? this.align,
+        bold: bold ?? this.bold,
+        note: note ?? this.note,
+        projectName: projectName ?? this.projectName,
+        authorName: authorName ?? this.authorName,
+        utcOffsetMinutes: clearUtcOffset ? null : (utcOffsetMinutes ?? this.utcOffsetMinutes),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'templateId': templateId,
+        'fields': fields.map((e) => e.name).toList(),
+        'dateFormatId': dateFormatId,
+        'fontScale': fontScale,
+        'textColor': textColor,
+        'backgroundColor': backgroundColor,
+        'opacity': opacity,
+        'position': position.name,
+        'align': align.name,
+        'bold': bold,
+        'note': note,
+        'projectName': projectName,
+        'authorName': authorName,
+        'utcOffsetMinutes': utcOffsetMinutes,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WatermarkConfig && _encode() == other._encode();
+
+  String _encode() => toJson().toString();
+
+  @override
+  int get hashCode => _encode().hashCode;
+}
