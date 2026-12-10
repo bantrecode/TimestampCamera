@@ -74,6 +74,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errSave => 'Could not save the photo.';
 
   @override
+  String get errRecordTooShort => 'The video was too short to save.';
+
+  @override
+  String get modePhoto => 'Photo';
+
+  @override
+  String get modeVideo => 'Video';
+
+  @override
+  String get processingVideo => 'Adding watermark to video…';
+
+  @override
+  String get recordingLabel => 'REC';
+
+  @override
+  String get videoLabel => 'Video';
+
+  @override
   String get errNotFound => 'Photo not found.';
 
   @override

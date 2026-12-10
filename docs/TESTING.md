@@ -36,3 +36,14 @@
 - [ ] Tap-to-focus reticle lands where tapped (check rotation mapping in `CameraController.focusAt`).
 - [ ] Front camera: preview mirrored, photo not mirrored, focus position correct.
 - [ ] Preview >= 30 FPS.
+
+## Video checklist (Android)
+
+- [ ] Record 10 s with the back camera; the clip plays with the watermark and the clock advancing each second.
+- [ ] Same with the front camera (video is mirrored like the preview).
+- [ ] Deny the microphone: the clip is still recorded (silent).
+- [ ] Tap record twice quickly: friendly "too short" message, no crash.
+- [ ] Press Home while recording: the clip is saved in the background.
+- [ ] 5 minute recording on a real phone: watermark processing time and memory are acceptable.
+- [ ] Preview framing matches the recorded video (16:9). The emulator only offers a 4:3 preview, so check this on a real device.
+- [ ] Clip appears in the system gallery album "TimestampCamera" and opens in other apps; share via Zalo/Messenger keeps the watermark.

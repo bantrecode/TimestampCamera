@@ -218,6 +218,42 @@ abstract class AppLocalizations {
   /// **'Could not save the photo.'**
   String get errSave;
 
+  /// No description provided for @errRecordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The video was too short to save.'**
+  String get errRecordTooShort;
+
+  /// No description provided for @modePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get modePhoto;
+
+  /// No description provided for @modeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get modeVideo;
+
+  /// No description provided for @processingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding watermark to video…'**
+  String get processingVideo;
+
+  /// No description provided for @recordingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'REC'**
+  String get recordingLabel;
+
+  /// No description provided for @videoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get videoLabel;
+
   /// No description provided for @errNotFound.
   ///
   /// In en, this message translates to:

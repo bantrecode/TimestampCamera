@@ -23,6 +23,9 @@ class PhotoRepositoryImpl implements PhotoRepository {
         sizeBytes: r.sizeBytes,
         sharpness: r.sharpness,
         note: r.note,
+        isVideo: r.isVideo,
+        durationMs: r.durationMs,
+        thumbPath: r.thumbPath,
       );
 
   @override
@@ -47,23 +50,11 @@ class PhotoRepositoryImpl implements PhotoRepository {
           sizeBytes: Value(r.sizeBytes),
           sharpness: Value(r.sharpness),
           note: Value(r.note),
+          isVideo: Value(r.isVideo),
+          durationMs: Value(r.durationMs),
+          thumbPath: Value(r.thumbPath),
         ));
-    return PhotoRecord(
-      id: id,
-      path: r.path,
-      originalPath: r.originalPath,
-      takenAt: r.takenAt,
-      latitude: r.latitude,
-      longitude: r.longitude,
-      accuracyMeters: r.accuracyMeters,
-      address: r.address,
-      isMockLocation: r.isMockLocation,
-      width: r.width,
-      height: r.height,
-      sizeBytes: r.sizeBytes,
-      sharpness: r.sharpness,
-      note: r.note,
-    );
+    return r.copyWith(id: id);
   }
 
   @override
@@ -77,21 +68,6 @@ class PhotoRepositoryImpl implements PhotoRepository {
     if (record.id != null) {
       await (_db.update(_db.photos)..where((t) => t.id.equals(record.id!))).write(PhotosCompanion(path: Value(newPath)));
     }
-    return PhotoRecord(
-      id: record.id,
-      path: newPath,
-      originalPath: record.originalPath,
-      takenAt: record.takenAt,
-      latitude: record.latitude,
-      longitude: record.longitude,
-      accuracyMeters: record.accuracyMeters,
-      address: record.address,
-      isMockLocation: record.isMockLocation,
-      width: record.width,
-      height: record.height,
-      sizeBytes: record.sizeBytes,
-      sharpness: record.sharpness,
-      note: record.note,
-    );
+    return record.copyWith(path: newPath);
   }
 }

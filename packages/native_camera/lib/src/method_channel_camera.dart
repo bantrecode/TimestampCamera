@@ -80,6 +80,34 @@ class MethodChannelNativeCamera implements NativeCamera {
       });
 
   @override
+  Future<void> setMode(CaptureMode mode) =>
+      _guard(() => _method.invokeMethod('setMode', {'mode': mode.name}));
+
+  @override
+  Future<void> startRecording({String? outputDir, bool audio = true}) => _guard(
+      () => _method.invokeMethod('startRecording', {'outputDir': outputDir, 'audio': audio}));
+
+  @override
+  Future<CaptureResult> stopRecording() => _guard(() async {
+        final map = await _method.invokeMapMethod<Object?, Object?>('stopRecording');
+        return CaptureResult.fromMap(map!);
+      });
+
+  @override
+  Future<CaptureResult> applyVideoWatermark(VideoWatermarkRequest request) => _guard(() async {
+        final map = await _method.invokeMapMethod<Object?, Object?>('applyVideoWatermark', request.toMap());
+        return CaptureResult.fromMap(map!);
+      });
+
+  @override
+  Future<CaptureResult> videoThumbnail(String inputPath, String outputPath, {int maxSide = 640}) =>
+      _guard(() async {
+        final map = await _method.invokeMapMethod<Object?, Object?>(
+            'videoThumbnail', {'inputPath': inputPath, 'outputPath': outputPath, 'maxSide': maxSide});
+        return CaptureResult.fromMap(map!);
+      });
+
+  @override
   Future<void> dispose() => _guard(() => _method.invokeMethod('dispose'));
 
   @override

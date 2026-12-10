@@ -6,6 +6,7 @@ enum FailureCode {
   captureFailed,
   watermarkFailed,
   saveFailed,
+  recordTooShort,
   notFound,
   unknown,
 }

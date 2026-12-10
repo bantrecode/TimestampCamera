@@ -27,6 +27,17 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
+import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.Quality
+import androidx.camera.video.QualitySelector
+import androidx.camera.video.Recorder
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoCapture
+import androidx.camera.video.VideoRecordEvent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaMetadataRetriever
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleOwner
@@ -56,6 +67,10 @@ class CameraController(
     private var preview: Preview? = null
     private var imageCapture: ImageCapture? = null
     private var producer: TextureRegistry.SurfaceProducer? = null
+    private var videoCapture: VideoCapture<Recorder>? = null
+    private var activeRecording: Recording? = null
+    private var recordingFile: File? = null
+    private var onRecordingFinished: ((Result<Map<String, Any?>>) -> Unit)? = null
 
     private var config = Config()
     private var currentLensId: String? = null
@@ -69,17 +84,22 @@ class CameraController(
         val facing: String = "back",
         val quality: String = "max",
         val extensions: Boolean = false,
+        /** "photo" binds Preview + ImageCapture (max still quality); "video" binds Preview + VideoCapture. */
+        val mode: String = "photo",
     )
 
     private val orientationListener = object : OrientationEventListener(context) {
         override fun onOrientationChanged(orientation: Int) {
             if (orientation == ORIENTATION_UNKNOWN) return
-            imageCapture?.targetRotation = when (orientation) {
+            val rotation = when (orientation) {
                 in 45..134 -> Surface.ROTATION_270
                 in 135..224 -> Surface.ROTATION_180
                 in 225..314 -> Surface.ROTATION_90
                 else -> Surface.ROTATION_0
             }
+            imageCapture?.targetRotation = rotation
+            // A running recording keeps the rotation it started with.
+            if (activeRecording == null) videoCapture?.targetRotation = rotation
         }
     }
 
@@ -225,10 +245,14 @@ class CameraController(
             .setTargetRotation(Surface.ROTATION_0)
             .build()
 
+        val videoMode = config.mode == "video"
+        // Video is 16:9, so the preview must match what will be recorded.
+        val previewRatio = if (videoMode) AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+        else AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         val previewUse = Preview.Builder()
             .setResolutionSelector(
                 ResolutionSelector.Builder()
-                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .setAspectRatioStrategy(previewRatio)
                     .build()
             )
             .setTargetRotation(Surface.ROTATION_0)
@@ -248,7 +272,7 @@ class CameraController(
 
         var selector = selectorFor(p)
         extensionActive = false
-        if (config.extensions) {
+        if (config.extensions && !videoMode) {
             val ext = extensions
             if (ext != null) {
                 for (mode in intArrayOf(ExtensionMode.HDR, ExtensionMode.AUTO)) {
@@ -267,21 +291,109 @@ class CameraController(
             }
         }
 
+        // Photo mode never binds VideoCapture, so still-capture resolution is not
+        // limited by the camera's recording stream combinations.
+        val video = if (videoMode) buildVideoCapture() else null
         val cam = try {
-            p.bindToLifecycle(owner, selector, previewUse, capture)
+            if (video != null) p.bindToLifecycle(owner, selector, previewUse, video)
+            else p.bindToLifecycle(owner, selector, previewUse, capture)
         } catch (e: Exception) {
             // Extension/resolution combination rejected: retry plain.
             extensionActive = false
             p.unbindAll()
-            p.bindToLifecycle(owner, selectorFor(p), previewUse, capture)
+            if (video != null) p.bindToLifecycle(owner, selectorFor(p), previewUse, video)
+            else p.bindToLifecycle(owner, selectorFor(p), previewUse, capture)
         }
         camera = cam
         preview = previewUse
-        imageCapture = capture
+        imageCapture = if (video == null) capture else null
+        videoCapture = video
         currentLensId = Camera2CameraInfo.from(cam.cameraInfo).cameraId
         applyFlash(flashMode)
         cam.cameraInfo.zoomState.observe(owner) { publishState() }
         publishState()
+    }
+
+    /** 1080p preferred, falling back to the nearest lower quality (then higher). */
+    private fun buildVideoCapture(): VideoCapture<Recorder> {
+        val selector = QualitySelector.fromOrderedList(
+            listOf(Quality.FHD, Quality.HD, Quality.SD),
+            FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
+        )
+        val recorder = Recorder.Builder().setQualitySelector(selector).build()
+        return VideoCapture.Builder(recorder)
+            // Front camera video matches the mirrored preview.
+            .setMirrorMode(androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
+            .setTargetRotation(Surface.ROTATION_0)
+            .build()
+    }
+
+    /** Switches between "photo" and "video" use-case sets. */
+    fun setMode(mode: String, onDone: (Result<Unit>) -> Unit) {
+        if (activeRecording != null) {
+            onDone(Result.failure(IllegalStateException("recording_in_progress")))
+            return
+        }
+        if (config.mode == mode) {
+            onDone(Result.success(Unit))
+            return
+        }
+        config = config.copy(mode = mode)
+        withProvider(onDone) { p -> bind(p) }
+    }
+
+    fun startRecording(args: Map<*, *>, onDone: (Result<Unit>) -> Unit) {
+        val vc = videoCapture
+        if (vc == null) {
+            onDone(Result.failure(IllegalStateException("not_in_video_mode")))
+            return
+        }
+        if (activeRecording != null) {
+            onDone(Result.failure(IllegalStateException("already_recording")))
+            return
+        }
+        val dir = (args["outputDir"] as String?)?.let { File(it) } ?: File(context.cacheDir, "captures")
+        dir.mkdirs()
+        val file = File(dir, "VID_${System.currentTimeMillis()}.mp4")
+        val wantAudio = (args["audio"] as Boolean?) ?: true
+        val hasAudio = wantAudio &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        try {
+            var pending = vc.output.prepareRecording(context, FileOutputOptions.Builder(file).build())
+            if (hasAudio) pending = pending.withAudioEnabled()
+            recordingFile = file
+            activeRecording = pending.start(main) { event ->
+                if (event is VideoRecordEvent.Finalize) {
+                    val cb = onRecordingFinished
+                    onRecordingFinished = null
+                    activeRecording = null
+                    recordingFile = null
+                    if (event.hasError() && event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA && !file.exists()) {
+                        cb?.invoke(Result.failure(IllegalStateException("record_failed_${event.error}")))
+                    } else if (event.error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA) {
+                        file.delete()
+                        cb?.invoke(Result.failure(IllegalStateException("record_too_short")))
+                    } else {
+                        cb?.invoke(runCatching { describeVideo(file) })
+                    }
+                }
+            }
+            onDone(Result.success(Unit))
+        } catch (e: Exception) {
+            activeRecording = null
+            recordingFile = null
+            onDone(Result.failure(e))
+        }
+    }
+
+    fun stopRecording(onDone: (Result<Map<String, Any?>>) -> Unit) {
+        val rec = activeRecording
+        if (rec == null) {
+            onDone(Result.failure(IllegalStateException("not_recording")))
+            return
+        }
+        onRecordingFinished = onDone
+        rec.stop()
     }
 
     private fun publishState() {
@@ -411,6 +523,10 @@ class CameraController(
 
     fun release() {
         orientationListener.disable()
+        // Finalise any running recording so the file stays playable.
+        activeRecording?.stop()
+        activeRecording = null
+        videoCapture = null
         provider?.unbindAll()
         camera = null
         imageCapture = null
@@ -420,6 +536,30 @@ class CameraController(
     }
 
     companion object {
+        /** Upright size, duration and byte size of a video on disk. */
+        fun describeVideo(file: File): Map<String, Any?> {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(file.absolutePath)
+                fun meta(key: Int) = r.extractMetadata(key)?.toIntOrNull() ?: 0
+                var w = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                var h = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                val rotation = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                if (rotation == 90 || rotation == 270) { val t = w; w = h; h = t }
+                return mapOf(
+                    "path" to file.absolutePath,
+                    "width" to w,
+                    "height" to h,
+                    "format" to "mp4",
+                    "size" to file.length(),
+                    "durationMs" to meta(MediaMetadataRetriever.METADATA_KEY_DURATION),
+                    "bitrate" to meta(MediaMetadataRetriever.METADATA_KEY_BITRATE),
+                )
+            } finally {
+                r.release()
+            }
+        }
+
         /** Returns upright width/height and size for a JPEG on disk. */
         fun describeFile(file: File): Map<String, Any?> {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

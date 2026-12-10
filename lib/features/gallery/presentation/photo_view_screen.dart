@@ -13,6 +13,7 @@ import '../../../core/utils/file_names.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../camera/presentation/failure_text.dart';
 import '../domain/entities/photo_record.dart';
+import 'video_player_box.dart';
 
 /// Shows one photo: right after capture (retake) or from the gallery.
 class PhotoViewScreen extends ConsumerStatefulWidget {
@@ -86,6 +87,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
     await ref.read(photoRepositoryProvider).delete(rec);
     await ref.read(photoStorageProvider).deleteFile(rec.path);
     if (rec.originalPath != null) await ref.read(photoStorageProvider).deleteFile(rec.originalPath!);
+    if (rec.thumbPath != null) await ref.read(photoStorageProvider).deleteFile(rec.thumbPath!);
     if (mounted) context.pop();
   }
 
@@ -102,7 +104,9 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
           if (a.blurry) _Banner(icon: Icons.blur_on, text: l.blurWarning, color: Colors.orange, action: a.justCaptured ? l.retake : null, onAction: () => _retakeDelete()),
           if (a.lowLight) _Banner(icon: Icons.light_mode, text: l.lowLightWarning, color: Colors.amber),
           Expanded(
-            child: InteractiveViewer(
+            child: rec.isVideo
+                ? VideoPlayerBox(path: rec.path)
+                : InteractiveViewer(
               maxScale: 6,
               child: Center(child: Image.file(File(rec.path), fit: BoxFit.contain, cacheWidth: 2048, errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.white54, size: 64))),
             ),
@@ -113,7 +117,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
             width: double.infinity,
             child: Text(
               [
-                '${rec.width}×${rec.height}  ·  ${(rec.sizeBytes / 1048576).toStringAsFixed(1)} MB',
+                '${rec.width}×${rec.height}  ·  ${(rec.sizeBytes / 1048576).toStringAsFixed(1)} MB${rec.isVideo ? '  ·  ${_duration(rec.durationMs)}' : ''}',
                 if (rec.address != null) rec.address!,
                 if (rec.latitude != null) '${rec.latitude!.toStringAsFixed(5)}, ${rec.longitude!.toStringAsFixed(5)}' else l.noLocation,
                 if (rec.isMockLocation) l.mockLocation,
@@ -190,4 +194,9 @@ class _Banner extends StatelessWidget {
           if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
         ]),
       );
+}
+
+String _duration(int ms) {
+  final s = (ms / 1000).round();
+  return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
 }

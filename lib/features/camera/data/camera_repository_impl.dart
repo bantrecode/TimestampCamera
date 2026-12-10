@@ -96,6 +96,51 @@ class CameraRepositoryImpl implements CameraRepository {
       }, code: FailureCode.watermarkFailed);
 
   @override
+  Future<Result<void>> setMode(CaptureMode mode) =>
+      guardResult(() => _native.setMode(nc.CaptureMode.values.byName(mode.name)), code: FailureCode.cameraBusy);
+
+  @override
+  Future<Result<void>> startRecording({required bool audio}) => guardResult(() async {
+        final dir = await _cacheDir();
+        await _native.startRecording(outputDir: dir, audio: audio);
+      }, code: FailureCode.captureFailed);
+
+  VideoClip _clip(nc.CaptureResult r) =>
+      VideoClip(path: r.path, width: r.width, height: r.height, sizeBytes: r.fileSizeBytes, durationMs: r.durationMs);
+
+  @override
+  Future<Result<VideoClip>> stopRecording() async {
+    final r = await guardResult(() async => _clip(await _native.stopRecording()), code: FailureCode.captureFailed);
+    final f = r.failureOrNull;
+    // A tap-tap on the record button produces no frames.
+    if (f != null && (f.detail ?? '').contains('record_too_short')) return const Err(Failure(FailureCode.recordTooShort));
+    return r;
+  }
+
+  @override
+  Future<Result<VideoClip>> stampVideo(VideoStampRequest r) => guardResult(() async {
+        final out = await _native.applyVideoWatermark(nc.VideoWatermarkRequest(
+          inputPath: r.inputPath,
+          outputPath: r.outputPath,
+          frames: r.frames,
+          fontScale: r.fontScale,
+          textColor: r.textColor,
+          opacity: r.opacity,
+          position: r.position,
+          align: r.align,
+          bold: r.bold,
+          logoPath: r.logoPath,
+          font: r.font,
+          marginScale: r.marginScale,
+        ));
+        return _clip(out);
+      }, code: FailureCode.watermarkFailed);
+
+  @override
+  Future<Result<String>> videoThumbnail(String videoPath, String outputPath) =>
+      guardResult(() async => (await _native.videoThumbnail(videoPath, outputPath)).path);
+
+  @override
   Future<void> stop() => _native.dispose();
 
   @override

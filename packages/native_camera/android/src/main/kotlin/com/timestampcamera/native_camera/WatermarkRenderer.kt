@@ -104,7 +104,7 @@ object WatermarkRenderer {
     }
 
     /** Decodes a logo downsampled to roughly [targetHeight] pixels tall. */
-    private fun loadLogo(path: String, targetHeight: Float): Bitmap? {
+    internal fun loadLogo(path: String, targetHeight: Float): Bitmap? {
         if (!File(path).exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
@@ -114,7 +114,7 @@ object WatermarkRenderer {
         return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    private fun drawBlock(
+    internal fun drawBlock(
         canvas: Canvas,
         w: Float,
         h: Float,

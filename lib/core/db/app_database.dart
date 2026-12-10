@@ -19,6 +19,9 @@ class Photos extends Table {
   IntColumn get sizeBytes => integer().withDefault(const Constant(0))();
   RealColumn get sharpness => real().nullable()();
   TextColumn get note => text().withDefault(const Constant(''))();
+  BoolColumn get isVideo => boolean().withDefault(const Constant(false))();
+  IntColumn get durationMs => integer().withDefault(const Constant(0))();
+  TextColumn get thumbPath => text().nullable()();
 }
 
 @DriftDatabase(tables: [Photos])
@@ -26,5 +29,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'timestamp_camera'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(photos, photos.isVideo);
+            await m.addColumn(photos, photos.durationMs);
+            await m.addColumn(photos, photos.thumbPath);
+          }
+        },
+      );
 }

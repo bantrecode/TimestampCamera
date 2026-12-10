@@ -91,10 +91,13 @@ class ZoomButtons extends StatelessWidget {
 }
 
 class ShutterButton extends StatelessWidget {
-  const ShutterButton({super.key, required this.onTap, required this.busy, required this.label, this.recording = false});
+  const ShutterButton({super.key, required this.onTap, required this.busy, required this.label, this.recording = false, this.videoMode = false});
   final VoidCallback onTap;
   final bool busy;
   final String label;
+
+  /// Video mode: idle button is red instead of white.
+  final bool videoMode;
 
   /// Interval shooting running: shows a stop square.
   final bool recording;
@@ -116,7 +119,7 @@ class ShutterButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: recording ? BoxShape.rectangle : BoxShape.circle,
               borderRadius: recording ? BorderRadius.circular(14) : null,
-              color: recording ? Colors.redAccent : (busy ? Colors.grey : Colors.white),
+              color: recording || videoMode ? Colors.redAccent : (busy ? Colors.grey : Colors.white),
             ),
             margin: EdgeInsets.all(recording ? 16 : 0),
             child: busy
@@ -128,6 +131,39 @@ class ShutterButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Photo / Video switch shown above the shutter.
+class ModeSwitch extends StatelessWidget {
+  const ModeSwitch({super.key, required this.mode, required this.onChanged, required this.photoLabel, required this.videoLabel});
+  final CaptureMode mode;
+  final ValueChanged<CaptureMode> onChanged;
+  final String photoLabel;
+  final String videoLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(CaptureMode m, String text) {
+      final on = mode == m;
+      return GestureDetector(
+        onTap: () => onChanged(m),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: on ? const Color(0xFFFFB300) : Colors.transparent,
+          ),
+          child: Text(text, style: TextStyle(color: on ? Colors.black : Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(19)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [item(CaptureMode.photo, photoLabel), item(CaptureMode.video, videoLabel)]),
     );
   }
 }

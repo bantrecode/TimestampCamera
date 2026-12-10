@@ -12,6 +12,7 @@ import '../features/camera/data/stability_repository_impl.dart';
 import '../features/camera/domain/repositories/camera_repository.dart';
 import '../features/camera/domain/repositories/support_repositories.dart';
 import '../features/camera/domain/usecases/capture_photo.dart';
+import '../features/camera/domain/usecases/record_video.dart';
 import '../features/camera/domain/usecases/score_sharpness.dart';
 import '../features/gallery/data/device_gallery_repository_impl.dart';
 import '../features/gallery/data/photo_repository_impl.dart';
@@ -83,6 +84,14 @@ final capturePhotoProvider = Provider((ref) => CapturePhoto(
       location: ref.watch(locationRepositoryProvider),
       address: ref.watch(addressRepositoryProvider),
       headings: ref.watch(headingRepositoryProvider),
+    ));
+
+final recordVideoProvider = Provider((ref) => RecordVideo(
+      camera: ref.watch(cameraRepositoryProvider),
+      storage: ref.watch(photoStorageProvider),
+      photos: ref.watch(photoRepositoryProvider),
+      location: ref.watch(locationRepositoryProvider),
+      address: ref.watch(addressRepositoryProvider),
     ));
 
 // ---- State ----

@@ -8,6 +8,7 @@ String failureText(AppLocalizations l, Failure? f) => switch (f?.code) {
       FailureCode.captureFailed => l.errCapture,
       FailureCode.watermarkFailed => l.errWatermark,
       FailureCode.saveFailed => l.errSave,
+      FailureCode.recordTooShort => l.errRecordTooShort,
       FailureCode.notFound => l.errNotFound,
       _ => l.errUnknown,
     };

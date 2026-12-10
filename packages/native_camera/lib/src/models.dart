@@ -13,6 +13,9 @@ enum ImageFormat { jpeg, heic }
 /// Quality preset. [max] always requests the biggest sensor output.
 enum CaptureQuality { max, balanced }
 
+/// Whether the camera is set up for stills (max resolution) or video.
+enum CaptureMode { photo, video }
+
 /// A selectable lens.
 class CameraLens {
   const CameraLens({
@@ -108,14 +111,17 @@ class CaptureResult {
     required this.height,
     this.format = ImageFormat.jpeg,
     this.fileSizeBytes = 0,
+    this.durationMs = 0,
   });
 
   factory CaptureResult.fromMap(Map<Object?, Object?> map) => CaptureResult(
         path: map['path']! as String,
         width: (map['width'] as num?)?.toInt() ?? 0,
         height: (map['height'] as num?)?.toInt() ?? 0,
-        format: ImageFormat.values.byName((map['format'] as String?) ?? 'jpeg'),
+        // Videos report "mp4"; the still-image enum has no entry for it.
+        format: ImageFormat.values.asNameMap()[map['format'] as String? ?? 'jpeg'] ?? ImageFormat.jpeg,
         fileSizeBytes: (map['size'] as num?)?.toInt() ?? 0,
+        durationMs: (map['durationMs'] as num?)?.toInt() ?? 0,
       );
 
   final String path;
@@ -123,6 +129,61 @@ class CaptureResult {
   final int height;
   final ImageFormat format;
   final int fileSizeBytes;
+
+  /// Length in milliseconds; 0 for still images.
+  final int durationMs;
+}
+
+/// Everything the native side needs to burn a watermark into a video.
+class VideoWatermarkRequest {
+  const VideoWatermarkRequest({
+    required this.inputPath,
+    required this.outputPath,
+    required this.frames,
+    this.fontScale = 0.028,
+    this.textColor = 0xFFFFFFFF,
+    this.backgroundColor = 0,
+    this.opacity = 1.0,
+    this.position = 'bottomLeft',
+    this.align = 'left',
+    this.bold = false,
+    this.logoPath,
+    this.font = 'sans',
+    this.marginScale = 1.0,
+  });
+
+  final String inputPath;
+  final String outputPath;
+
+  /// Watermark lines for each second of the video (index = second), so a
+  /// running clock can be burned in.
+  final List<List<String>> frames;
+  final double fontScale;
+  final int textColor;
+  final int backgroundColor;
+  final double opacity;
+  final String position;
+  final String align;
+  final bool bold;
+  final String? logoPath;
+  final String font;
+  final double marginScale;
+
+  Map<String, Object?> toMap() => {
+        'inputPath': inputPath,
+        'outputPath': outputPath,
+        'frames': frames,
+        'fontScale': fontScale,
+        'textColor': textColor,
+        'backgroundColor': backgroundColor,
+        'opacity': opacity,
+        'position': position,
+        'align': align,
+        'bold': bold,
+        'logoPath': logoPath,
+        'font': font,
+        'marginScale': marginScale,
+      };
 }
 
 /// Live camera state pushed from the native side.

@@ -58,5 +58,10 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-extensions:$camerax")
+    implementation("androidx.camera:camera-video:$camerax")
+    val media3 = "1.6.1"
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.media3:media3-common:$media3")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 }

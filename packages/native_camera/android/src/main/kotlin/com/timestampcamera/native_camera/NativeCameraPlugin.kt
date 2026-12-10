@@ -78,6 +78,21 @@ class NativeCameraPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCal
                         mainHandler.post { reply(result, r) }
                     }
                 }
+                "setMode" -> ctrl().setMode(call.argument<String>("mode")!!) { r -> reply(result, r.map { null }) }
+                "startRecording" -> ctrl().startRecording(call.arguments as Map<*, *>) { r -> reply(result, r.map { null }) }
+                "stopRecording" -> ctrl().stopRecording { reply(result, it) }
+                "applyVideoWatermark" -> {
+                    val b = binding ?: throw IllegalStateException("not attached")
+                    // Transformer needs a Looper thread; it does its own work off the main thread.
+                    VideoWatermarker.render(b.applicationContext, call.arguments as Map<*, *>) { reply(result, it) }
+                }
+                "videoThumbnail" -> {
+                    val args = call.arguments as Map<*, *>
+                    worker.execute {
+                        val r = runCatching { VideoWatermarker.thumbnail(args) }
+                        mainHandler.post { reply(result, r) }
+                    }
+                }
                 "dispose" -> { controller?.release(); controller = null; result.success(null) }
                 else -> result.notImplemented()
             }

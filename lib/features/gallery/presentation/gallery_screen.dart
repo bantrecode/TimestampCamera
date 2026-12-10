@@ -66,6 +66,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       await repo.delete(r);
       await storage.deleteFile(r.path);
       if (r.originalPath != null) await storage.deleteFile(r.originalPath!);
+      if (r.thumbPath != null) await storage.deleteFile(r.thumbPath!);
     }
     setState(_selected.clear);
   }
@@ -168,10 +169,25 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Stack(fit: StackFit.expand, children: [
-          Image.file(File(r.path), fit: BoxFit.cover, cacheWidth: 360, errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black12, child: Icon(Icons.broken_image))),
+          Image.file(File(r.isVideo && r.thumbPath != null ? r.thumbPath! : r.path), fit: BoxFit.cover, cacheWidth: 360, errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black12, child: Icon(Icons.broken_image))),
+          if (r.isVideo)
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.play_circle_fill, color: Colors.white, size: 20),
+                const SizedBox(width: 3),
+                Text(_duration(r.durationMs), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 4)])),
+              ]),
+            ),
           if (isSel) ColoredBox(color: Colors.black45, child: Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary, size: 32)),
         ]),
       ),
     );
   }
+}
+
+String _duration(int ms) {
+  final s = (ms / 1000).round();
+  return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
 }

@@ -90,3 +90,49 @@ class StampRequest {
   final String font;
   final double marginScale;
 }
+
+/// What the shutter does: take a still or record a video.
+enum CaptureMode { photo, video }
+
+/// A recorded video file (before or after the watermark is burned in).
+class VideoClip {
+  const VideoClip({required this.path, required this.width, required this.height, this.sizeBytes = 0, this.durationMs = 0});
+  final String path;
+  final int width;
+  final int height;
+  final int sizeBytes;
+  final int durationMs;
+}
+
+/// Parameters for burning the watermark into a video (domain-level mirror).
+class VideoStampRequest {
+  const VideoStampRequest({
+    required this.inputPath,
+    required this.outputPath,
+    required this.frames,
+    required this.fontScale,
+    required this.textColor,
+    required this.opacity,
+    required this.position,
+    required this.align,
+    required this.bold,
+    this.logoPath,
+    this.font = 'sans',
+    this.marginScale = 1.0,
+  });
+
+  final String inputPath;
+  final String outputPath;
+
+  /// Watermark lines for each second of the clip.
+  final List<List<String>> frames;
+  final double fontScale;
+  final int textColor;
+  final double opacity;
+  final String position;
+  final String align;
+  final bool bold;
+  final String? logoPath;
+  final String font;
+  final double marginScale;
+}

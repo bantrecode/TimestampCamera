@@ -15,4 +15,17 @@ abstract class CameraRepository {
   Future<Result<CapturedFrame>> stamp(StampRequest request);
   Future<void> stop();
   Stream<CameraStatus> get status;
+
+  // ---- Video ----
+
+  /// Rebinds the camera for stills or video.
+  Future<Result<void>> setMode(CaptureMode mode);
+  Future<Result<void>> startRecording({required bool audio});
+  Future<Result<VideoClip>> stopRecording();
+
+  /// Burns the watermark into [VideoStampRequest.inputPath].
+  Future<Result<VideoClip>> stampVideo(VideoStampRequest request);
+
+  /// Writes a small JPEG still of the video; returns its path.
+  Future<Result<String>> videoThumbnail(String videoPath, String outputPath);
 }

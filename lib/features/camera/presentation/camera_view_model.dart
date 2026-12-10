@@ -7,6 +7,8 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/result/result.dart';
+import '../../gallery/domain/entities/photo_record.dart';
+import '../../location/domain/entities/location_info.dart';
 import '../domain/entities/camera_entities.dart';
 import '../domain/usecases/capture_photo.dart';
 
@@ -26,7 +28,20 @@ class CameraUiState {
     this.countdown,
     this.intervalActive = false,
     this.intervalShots = 0,
+    this.mode = CaptureMode.photo,
+    this.recording = false,
+    this.recordSeconds = 0,
+    this.processing = false,
   });
+
+  final CaptureMode mode;
+
+  /// A video is being recorded.
+  final bool recording;
+  final int recordSeconds;
+
+  /// The finished video is being watermarked / saved.
+  final bool processing;
 
   final CameraPhase phase;
   final List<LensOption> lenses;
@@ -59,8 +74,16 @@ class CameraUiState {
     bool clearCountdown = false,
     bool? intervalActive,
     int? intervalShots,
+    CaptureMode? mode,
+    bool? recording,
+    int? recordSeconds,
+    bool? processing,
   }) =>
       CameraUiState(
+        mode: mode ?? this.mode,
+        recording: recording ?? this.recording,
+        recordSeconds: recordSeconds ?? this.recordSeconds,
+        processing: processing ?? this.processing,
         phase: phase ?? this.phase,
         lenses: lenses ?? this.lenses,
         status: status ?? this.status,
@@ -83,15 +106,28 @@ class CaptureReport {
   final bool saved;
 }
 
+/// What the review screen needs after a video.
+class VideoReport {
+  const VideoReport({required this.record, required this.saved});
+  final PhotoRecord record;
+  final bool saved;
+}
+
 class CameraViewModel extends Notifier<CameraUiState> {
   StreamSubscription<CameraStatus>? _sub;
   Timer? _focusTimer;
+  Timer? _recordTimer;
+  DateTime? _recordStart;
+  Future<LocationResult>? _locating;
+  String _noLocationText = '';
+  String? _locale;
 
   @override
   CameraUiState build() {
     ref.onDispose(() {
       _sub?.cancel();
       _focusTimer?.cancel();
+      _recordTimer?.cancel();
     });
     return const CameraUiState();
   }
@@ -113,11 +149,15 @@ class CameraViewModel extends Notifier<CameraUiState> {
       state = state.copyWith(phase: CameraPhase.error, failure: failure);
       return;
     }
+    // The native side always starts in photo mode; restore the chosen mode.
+    if (state.mode == CaptureMode.video) await repo.setMode(CaptureMode.video);
     final lenses = await repo.lenses();
     state = state.copyWith(phase: CameraPhase.ready, lenses: lenses.valueOrNull ?? const []);
   }
 
   Future<void> stop() async {
+    // Leaving the screen mid-recording: keep the clip (saved in the background).
+    if (state.recording) await _finishRecording();
     await _sub?.cancel();
     _sub = null;
     await ref.read(cameraRepositoryProvider).stop();
@@ -131,6 +171,72 @@ class CameraViewModel extends Notifier<CameraUiState> {
   }
 
   Future<void> setZoom(double zoom) => ref.read(cameraRepositoryProvider).setZoom(zoom);
+
+  /// Switches the shutter between photo and video.
+  Future<void> setMode(CaptureMode mode) async {
+    if (mode == state.mode || state.recording || state.processing || state.capturing || state.phase != CameraPhase.ready) return;
+    final previous = state.mode;
+    state = state.copyWith(mode: mode);
+    final r = await ref.read(cameraRepositoryProvider).setMode(mode);
+    final f = r.failureOrNull;
+    if (f != null) state = state.copyWith(mode: previous, failure: f);
+  }
+
+  /// Starts recording, or stops it and returns the saved clip.
+  Future<Result<VideoReport>?> toggleRecording({required String noLocationText, String? locale}) async {
+    if (state.processing || state.phase != CameraPhase.ready || state.mode != CaptureMode.video) return null;
+    final uc = ref.read(recordVideoProvider);
+    if (!state.recording) {
+      final mic = await Permission.microphone.request();
+      final started = await uc.start(audio: mic.isGranted);
+      final f = started.failureOrNull;
+      if (f != null) {
+        state = state.copyWith(failure: f);
+        return Err(f);
+      }
+      _recordStart = DateTime.now();
+      _locating = uc.locate();
+      _noLocationText = noLocationText;
+      _locale = locale;
+      state = state.copyWith(recording: true, recordSeconds: 0, clearFailure: true);
+      _recordTimer?.cancel();
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) => state = state.copyWith(recordSeconds: state.recordSeconds + 1));
+      if (ref.read(settingsProvider).shutterSound) unawaited(SystemSound.play(SystemSoundType.click));
+      return null;
+    }
+    return _finishRecording();
+  }
+
+  Future<Result<VideoReport>> _finishRecording() async {
+    _recordTimer?.cancel();
+    state = state.copyWith(recording: false, processing: true);
+    try {
+      final settings = ref.read(settingsProvider);
+      final result = await ref.read(recordVideoProvider).finish(
+            startedAt: _recordStart ?? DateTime.now(),
+            locating: _locating ?? Future.value(const LocationResult(LocationStatus.unavailable)),
+            settings: settings,
+            watermark: ref.read(watermarkProvider),
+            noLocationText: _noLocationText,
+            locale: _locale,
+            heading: ref.read(headingStreamProvider).value,
+            index: settings.photoCounter + 1,
+          );
+      return await result.when(
+        ok: (record) async {
+          await ref.read(settingsProvider.notifier).update((s) => s.copyWith(photoCounter: s.photoCounter + 1));
+          final saved = await ref.read(saveToGalleryProvider).call(record.path);
+          return Ok<VideoReport>(VideoReport(record: record, saved: saved.isOk));
+        },
+        err: (f) async {
+          state = state.copyWith(failure: f);
+          return Err<VideoReport>(f);
+        },
+      );
+    } finally {
+      state = state.copyWith(processing: false);
+    }
+  }
 
   Future<void> selectLens(String id) async {
     final r = await ref.read(cameraRepositoryProvider).setLens(id);

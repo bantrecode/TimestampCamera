@@ -53,6 +53,46 @@ class FakeCamera implements CameraRepository {
   Future<void> stop() async {}
   @override
   Stream<CameraStatus> get status => const Stream.empty();
+
+  // ---- Video ----
+  final videoStamped = <VideoStampRequest>[];
+  Failure? stampVideoFailure;
+  int videoDurationMs = 3200;
+  CaptureMode mode = CaptureMode.photo;
+  bool recording = false;
+
+  @override
+  Future<Result<void>> setMode(CaptureMode m) async {
+    mode = m;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> startRecording({required bool audio}) async {
+    recording = true;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<VideoClip>> stopRecording() async {
+    recording = false;
+    final f = File('${dir.path}/vid_${shots++}.mp4')..writeAsBytesSync([1, 2, 3]);
+    return Ok(VideoClip(path: f.path, width: 1920, height: 1080, sizeBytes: 3, durationMs: videoDurationMs));
+  }
+
+  @override
+  Future<Result<VideoClip>> stampVideo(VideoStampRequest r) async {
+    videoStamped.add(r);
+    if (stampVideoFailure != null) return Err(stampVideoFailure!);
+    File(r.outputPath).writeAsBytesSync([9, 9]);
+    return Ok(VideoClip(path: r.outputPath, width: 1920, height: 1080, sizeBytes: 2, durationMs: videoDurationMs));
+  }
+
+  @override
+  Future<Result<String>> videoThumbnail(String videoPath, String outputPath) async {
+    File(outputPath).writeAsBytesSync([7]);
+    return Ok(outputPath);
+  }
 }
 
 class FakeStability implements StabilityRepository {

@@ -14,7 +14,11 @@ class DeviceGalleryRepositoryImpl implements DeviceGalleryRepository {
         final ok = await Gal.requestPermission(toAlbum: true);
         if (!ok) return const Err(Failure(FailureCode.permissionDenied));
       }
-      await Gal.putImage(path, album: album);
+      if (path.toLowerCase().endsWith('.mp4')) {
+        await Gal.putVideo(path, album: album);
+      } else {
+        await Gal.putImage(path, album: album);
+      }
       return const Ok(null);
     } catch (e) {
       return guardResult<void>(() => throw e, code: FailureCode.saveFailed);

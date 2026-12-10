@@ -11,3 +11,13 @@
 - **Preview framing:** the camera screen shows the exact 4:3 sensor frame (letterboxed) instead of a cropped full-screen preview, so what you see is what is saved.
 - **Low-light detection:** no ambient light sensor plugin; low light is inferred from EXIF exposure time/ISO of the first frame, which drives "burst on low light".
 - **Saving:** every capture is auto-saved to the system gallery after being indexed in the app database.
+
+## Video recording (Android only)
+
+- **Separate use-case sets per mode.** Photo mode binds Preview + ImageCapture only; video mode binds Preview + VideoCapture only. Binding all three would make many devices (LIMITED hardware level) cap the still resolution to the recording size, which would break the "maximum photo quality" rule. Switching mode rebinds the camera (~0.3 s).
+- **Watermark burned in after recording** with Media3 Transformer (`OverlayEffect` + `BitmapOverlay`), not by drawing on the live preview. The overlay is a full-frame transparent bitmap drawn with the same `drawBlock` routine as photos, so size/position match stills. Dart pre-computes the text for each second of the clip, so the clock in the video keeps running. Cost: a re-encode after stopping (H.264, bitrate kept near the source, 4-40 Mbps).
+- **Quality**: 1080p preferred, falling back to HD/SD. 4K is deliberately not offered because the post-recording re-encode would be very slow on mid-range phones.
+- **Front camera** videos are mirrored (`MIRROR_MODE_ON_FRONT_ONLY`) and photos are saved mirrored, so the result matches the preview.
+- **Audio** needs RECORD_AUDIO; if denied the clip is recorded silently.
+- **iOS**: not implemented. The video mode switch is hidden on iOS; the Swift plugin has no video methods yet (AVCaptureMovieFileOutput + AVAssetReader/Writer overlay would be the equivalent).
+- DB schema v2 adds `isVideo`, `durationMs`, `thumbPath` to `Photos` (migration included).

@@ -74,6 +74,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get errSave => 'Không thể lưu ảnh.';
 
   @override
+  String get errRecordTooShort => 'Video quá ngắn nên không thể lưu.';
+
+  @override
+  String get modePhoto => 'Ảnh';
+
+  @override
+  String get modeVideo => 'Video';
+
+  @override
+  String get processingVideo => 'Đang chèn watermark vào video…';
+
+  @override
+  String get recordingLabel => 'REC';
+
+  @override
+  String get videoLabel => 'Video';
+
+  @override
   String get errNotFound => 'Không tìm thấy ảnh.';
 
   @override

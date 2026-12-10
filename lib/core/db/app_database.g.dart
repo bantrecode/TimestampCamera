@@ -164,6 +164,44 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _isVideoMeta = const VerificationMeta(
+    'isVideo',
+  );
+  @override
+  late final GeneratedColumn<bool> isVideo = GeneratedColumn<bool>(
+    'is_video',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_video" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _thumbPathMeta = const VerificationMeta(
+    'thumbPath',
+  );
+  @override
+  late final GeneratedColumn<String> thumbPath = GeneratedColumn<String>(
+    'thumb_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -180,6 +218,9 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
     sizeBytes,
     sharpness,
     note,
+    isVideo,
+    durationMs,
+    thumbPath,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -287,6 +328,24 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('is_video')) {
+      context.handle(
+        _isVideoMeta,
+        isVideo.isAcceptableOrUnknown(data['is_video']!, _isVideoMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('thumb_path')) {
+      context.handle(
+        _thumbPathMeta,
+        thumbPath.isAcceptableOrUnknown(data['thumb_path']!, _thumbPathMeta),
+      );
+    }
     return context;
   }
 
@@ -352,6 +411,18 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      isVideo: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_video'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      thumbPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumb_path'],
+      ),
     );
   }
 
@@ -376,6 +447,9 @@ class Photo extends DataClass implements Insertable<Photo> {
   final int sizeBytes;
   final double? sharpness;
   final String note;
+  final bool isVideo;
+  final int durationMs;
+  final String? thumbPath;
   const Photo({
     required this.id,
     required this.path,
@@ -391,6 +465,9 @@ class Photo extends DataClass implements Insertable<Photo> {
     required this.sizeBytes,
     this.sharpness,
     required this.note,
+    required this.isVideo,
+    required this.durationMs,
+    this.thumbPath,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -421,6 +498,11 @@ class Photo extends DataClass implements Insertable<Photo> {
       map['sharpness'] = Variable<double>(sharpness);
     }
     map['note'] = Variable<String>(note);
+    map['is_video'] = Variable<bool>(isVideo);
+    map['duration_ms'] = Variable<int>(durationMs);
+    if (!nullToAbsent || thumbPath != null) {
+      map['thumb_path'] = Variable<String>(thumbPath);
+    }
     return map;
   }
 
@@ -452,6 +534,11 @@ class Photo extends DataClass implements Insertable<Photo> {
           ? const Value.absent()
           : Value(sharpness),
       note: Value(note),
+      isVideo: Value(isVideo),
+      durationMs: Value(durationMs),
+      thumbPath: thumbPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbPath),
     );
   }
 
@@ -475,6 +562,9 @@ class Photo extends DataClass implements Insertable<Photo> {
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
       sharpness: serializer.fromJson<double?>(json['sharpness']),
       note: serializer.fromJson<String>(json['note']),
+      isVideo: serializer.fromJson<bool>(json['isVideo']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      thumbPath: serializer.fromJson<String?>(json['thumbPath']),
     );
   }
   @override
@@ -495,6 +585,9 @@ class Photo extends DataClass implements Insertable<Photo> {
       'sizeBytes': serializer.toJson<int>(sizeBytes),
       'sharpness': serializer.toJson<double?>(sharpness),
       'note': serializer.toJson<String>(note),
+      'isVideo': serializer.toJson<bool>(isVideo),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'thumbPath': serializer.toJson<String?>(thumbPath),
     };
   }
 
@@ -513,6 +606,9 @@ class Photo extends DataClass implements Insertable<Photo> {
     int? sizeBytes,
     Value<double?> sharpness = const Value.absent(),
     String? note,
+    bool? isVideo,
+    int? durationMs,
+    Value<String?> thumbPath = const Value.absent(),
   }) => Photo(
     id: id ?? this.id,
     path: path ?? this.path,
@@ -530,6 +626,9 @@ class Photo extends DataClass implements Insertable<Photo> {
     sizeBytes: sizeBytes ?? this.sizeBytes,
     sharpness: sharpness.present ? sharpness.value : this.sharpness,
     note: note ?? this.note,
+    isVideo: isVideo ?? this.isVideo,
+    durationMs: durationMs ?? this.durationMs,
+    thumbPath: thumbPath.present ? thumbPath.value : this.thumbPath,
   );
   Photo copyWithCompanion(PhotosCompanion data) {
     return Photo(
@@ -553,6 +652,11 @@ class Photo extends DataClass implements Insertable<Photo> {
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
       sharpness: data.sharpness.present ? data.sharpness.value : this.sharpness,
       note: data.note.present ? data.note.value : this.note,
+      isVideo: data.isVideo.present ? data.isVideo.value : this.isVideo,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      thumbPath: data.thumbPath.present ? data.thumbPath.value : this.thumbPath,
     );
   }
 
@@ -572,7 +676,10 @@ class Photo extends DataClass implements Insertable<Photo> {
           ..write('height: $height, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('sharpness: $sharpness, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('isVideo: $isVideo, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('thumbPath: $thumbPath')
           ..write(')'))
         .toString();
   }
@@ -593,6 +700,9 @@ class Photo extends DataClass implements Insertable<Photo> {
     sizeBytes,
     sharpness,
     note,
+    isVideo,
+    durationMs,
+    thumbPath,
   );
   @override
   bool operator ==(Object other) =>
@@ -611,7 +721,10 @@ class Photo extends DataClass implements Insertable<Photo> {
           other.height == this.height &&
           other.sizeBytes == this.sizeBytes &&
           other.sharpness == this.sharpness &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.isVideo == this.isVideo &&
+          other.durationMs == this.durationMs &&
+          other.thumbPath == this.thumbPath);
 }
 
 class PhotosCompanion extends UpdateCompanion<Photo> {
@@ -629,6 +742,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
   final Value<int> sizeBytes;
   final Value<double?> sharpness;
   final Value<String> note;
+  final Value<bool> isVideo;
+  final Value<int> durationMs;
+  final Value<String?> thumbPath;
   const PhotosCompanion({
     this.id = const Value.absent(),
     this.path = const Value.absent(),
@@ -644,6 +760,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     this.sizeBytes = const Value.absent(),
     this.sharpness = const Value.absent(),
     this.note = const Value.absent(),
+    this.isVideo = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.thumbPath = const Value.absent(),
   });
   PhotosCompanion.insert({
     this.id = const Value.absent(),
@@ -660,6 +779,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     this.sizeBytes = const Value.absent(),
     this.sharpness = const Value.absent(),
     this.note = const Value.absent(),
+    this.isVideo = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.thumbPath = const Value.absent(),
   }) : path = Value(path),
        takenAt = Value(takenAt);
   static Insertable<Photo> custom({
@@ -677,6 +799,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     Expression<int>? sizeBytes,
     Expression<double>? sharpness,
     Expression<String>? note,
+    Expression<bool>? isVideo,
+    Expression<int>? durationMs,
+    Expression<String>? thumbPath,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -693,6 +818,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (sharpness != null) 'sharpness': sharpness,
       if (note != null) 'note': note,
+      if (isVideo != null) 'is_video': isVideo,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (thumbPath != null) 'thumb_path': thumbPath,
     });
   }
 
@@ -711,6 +839,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     Value<int>? sizeBytes,
     Value<double?>? sharpness,
     Value<String>? note,
+    Value<bool>? isVideo,
+    Value<int>? durationMs,
+    Value<String?>? thumbPath,
   }) {
     return PhotosCompanion(
       id: id ?? this.id,
@@ -727,6 +858,9 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
       sizeBytes: sizeBytes ?? this.sizeBytes,
       sharpness: sharpness ?? this.sharpness,
       note: note ?? this.note,
+      isVideo: isVideo ?? this.isVideo,
+      durationMs: durationMs ?? this.durationMs,
+      thumbPath: thumbPath ?? this.thumbPath,
     );
   }
 
@@ -775,6 +909,15 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (isVideo.present) {
+      map['is_video'] = Variable<bool>(isVideo.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (thumbPath.present) {
+      map['thumb_path'] = Variable<String>(thumbPath.value);
+    }
     return map;
   }
 
@@ -794,7 +937,10 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
           ..write('height: $height, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('sharpness: $sharpness, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('isVideo: $isVideo, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('thumbPath: $thumbPath')
           ..write(')'))
         .toString();
   }
@@ -826,6 +972,9 @@ typedef $$PhotosTableCreateCompanionBuilder = PhotosCompanion Function({
   Value<int> sizeBytes,
   Value<double?> sharpness,
   Value<String> note,
+  Value<bool> isVideo,
+  Value<int> durationMs,
+  Value<String?> thumbPath,
 });
 typedef $$PhotosTableUpdateCompanionBuilder = PhotosCompanion Function({
   Value<int> id,
@@ -842,6 +991,9 @@ typedef $$PhotosTableUpdateCompanionBuilder = PhotosCompanion Function({
   Value<int> sizeBytes,
   Value<double?> sharpness,
   Value<String> note,
+  Value<bool> isVideo,
+  Value<int> durationMs,
+  Value<String?> thumbPath,
 });
 
 class $$PhotosTableFilterComposer
@@ -920,6 +1072,21 @@ class $$PhotosTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVideo => $composableBuilder(
+    column: $table.isVideo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbPath => $composableBuilder(
+    column: $table.thumbPath,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1002,6 +1169,21 @@ class $$PhotosTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isVideo => $composableBuilder(
+    column: $table.isVideo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbPath => $composableBuilder(
+    column: $table.thumbPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PhotosTableAnnotationComposer
@@ -1060,6 +1242,17 @@ class $$PhotosTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVideo =>
+      $composableBuilder(column: $table.isVideo, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get thumbPath =>
+      $composableBuilder(column: $table.thumbPath, builder: (column) => column);
 }
 
 class $$PhotosTableTableManager
@@ -1104,6 +1297,9 @@ class $$PhotosTableTableManager
                 Value<int> sizeBytes = const Value.absent(),
                 Value<double?> sharpness = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<bool> isVideo = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<String?> thumbPath = const Value.absent(),
               }) => PhotosCompanion(
                 id: id,
                 path: path,
@@ -1119,6 +1315,9 @@ class $$PhotosTableTableManager
                 sizeBytes: sizeBytes,
                 sharpness: sharpness,
                 note: note,
+                isVideo: isVideo,
+                durationMs: durationMs,
+                thumbPath: thumbPath,
               ),
           createCompanionCallback:
               ({
@@ -1136,6 +1335,9 @@ class $$PhotosTableTableManager
                 Value<int> sizeBytes = const Value.absent(),
                 Value<double?> sharpness = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<bool> isVideo = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<String?> thumbPath = const Value.absent(),
               }) => PhotosCompanion.insert(
                 id: id,
                 path: path,
@@ -1151,6 +1353,9 @@ class $$PhotosTableTableManager
                 sizeBytes: sizeBytes,
                 sharpness: sharpness,
                 note: note,
+                isVideo: isVideo,
+                durationMs: durationMs,
+                thumbPath: thumbPath,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -47,3 +47,18 @@ Errors are thrown as `NativeCameraException(code, message)`.
 ## Tests
 
 `flutter test` covers the Dart layer (model parsing, channel mapping, error mapping). Real camera behaviour needs a physical device.
+
+## Video (Android)
+
+```dart
+await camera.setMode(CaptureMode.video);          // rebinds Preview + VideoCapture (16:9)
+await camera.startRecording(outputDir: dir, audio: true);
+final raw = await camera.stopRecording();         // CaptureResult with durationMs
+final out = await camera.applyVideoWatermark(VideoWatermarkRequest(
+  inputPath: raw.path, outputPath: target,
+  frames: linesPerSecond,                          // List<List<String>>, index = second
+));
+await camera.videoThumbnail(out.path, thumbPath);
+```
+
+`setMode(CaptureMode.photo)` returns to the max-resolution still configuration. iOS does not implement these methods yet.

@@ -23,6 +23,12 @@ final _clockProvider = StreamProvider.autoDispose<DateTime>(
   (ref) => Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now()),
 );
 
+/// Height reserved below the preview for the zoom / mode / shutter panel.
+const _bottomPanel = 236.0;
+
+/// Video recording is implemented for Android only (see docs/DECISIONS.md).
+final bool _videoSupported = Platform.isAndroid;
+
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});
 
@@ -64,6 +70,15 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final vm = ref.read(cameraViewModelProvider.notifier);
     final settings = ref.read(settingsProvider);
 
+    if (ref.read(cameraViewModelProvider).mode == CaptureMode.video) {
+      final r = await vm.toggleRecording(noLocationText: l.noLocation, locale: locale);
+      if (!mounted || r == null) return;
+      r.when(
+        ok: (report) => context.push(AppRoutes.view, extra: ViewArgs(record: report.record, justCaptured: true, saved: report.saved)),
+        err: (f) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failureText(l, f)))),
+      );
+      return;
+    }
     if (ref.read(cameraViewModelProvider).countdown != null) {
       vm.cancelCountdown();
       return;
@@ -112,7 +127,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
         // Preview: exact 4:3 frame, same framing as the saved photo.
         Positioned.fill(
           top: padding.top + 64,
-          bottom: 190 + padding.bottom,
+          bottom: _bottomPanel + padding.bottom,
           child: Center(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -123,7 +138,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
               onTapUp: (d) {
                 final box = context.findRenderObject() as RenderBox;
                 // Convert the tap into preview-relative coordinates.
-                final area = Size(box.size.width, box.size.height - (padding.top + 64) - (190 + padding.bottom));
+                final area = Size(box.size.width, box.size.height - (padding.top + 64) - (_bottomPanel + padding.bottom));
                 final fit = _fittedSize(area, aspect);
                 final dx = (area.width - fit.width) / 2;
                 final dy = (area.height - fit.height) / 2;
@@ -211,8 +226,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
           left: 0,
           right: 0,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const _SteadyPill(),
-            const SizedBox(width: 8),
+            if (ui.recording) ...[
+              StatusPill(icon: Icons.fiber_manual_record, text: '${l.recordingLabel}  ${_clock(ui.recordSeconds)}', color: Colors.redAccent),
+              const SizedBox(width: 8),
+            ] else ...[
+              const _SteadyPill(),
+              const SizedBox(width: 8),
+            ],
             _gpsPill(l, loc),
           ]),
         ),
@@ -229,27 +249,55 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               ZoomButtons(status: ui.status, onZoom: vm.setZoom),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              if (_videoSupported)
+                Opacity(
+                  opacity: ui.recording || ui.processing ? 0.4 : 1,
+                  child: ModeSwitch(mode: ui.mode, onChanged: vm.setMode, photoLabel: l.modePhoto, videoLabel: l.modeVideo),
+                ),
+              const SizedBox(height: 12),
               if (ui.intervalActive)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: StatusPill(icon: Icons.fiber_manual_record, text: l.intervalRunning(ui.intervalShots), color: Colors.redAccent),
                 ),
               Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                _GalleryThumb(latestPath: latest?.path, label: l.gallery, onTap: () => _openAndRestart(AppRoutes.gallery)),
-                ShutterButton(onTap: _shoot, busy: ui.capturing && !ui.intervalActive, recording: ui.intervalActive || ui.countdown != null, label: l.shutter),
+                _GalleryThumb(latestPath: latest == null ? null : (latest.isVideo ? latest.thumbPath : latest.path), label: l.gallery, onTap: () => _openAndRestart(AppRoutes.gallery)),
+                ShutterButton(
+                  onTap: _shoot,
+                  busy: (ui.capturing && !ui.intervalActive) || ui.processing,
+                  recording: ui.intervalActive || ui.countdown != null || ui.recording,
+                  videoMode: ui.mode == CaptureMode.video,
+                  label: l.shutter,
+                ),
                 GlassButton(
                   icon: Icons.cameraswitch_rounded,
                   tooltip: l.flipCamera,
-                  onTap: ui.lenses.any((x) => x.type == LensType.front) ? vm.flipCamera : null,
+                  onTap: ui.lenses.any((x) => x.type == LensType.front) && !ui.recording && !ui.processing ? vm.flipCamera : null,
                 ),
               ]),
             ]),
           ),
         ),
+        if (ui.processing)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black54,
+              child: Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(l.processingVideo, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                ]),
+              ),
+            ),
+          ),
       ],
     );
   }
+
+  static String _clock(int seconds) =>
+      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
   Widget _gpsPill(AppLocalizations l, LocationResult? loc) {
     final info = loc?.info;
