@@ -1,3 +1,4 @@
+import '../core/time/ntp_clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:native_camera/native_camera.dart' as nc;
 import 'package:path_provider/path_provider.dart';
@@ -84,6 +85,7 @@ final capturePhotoProvider = Provider((ref) => CapturePhoto(
       location: ref.watch(locationRepositoryProvider),
       address: ref.watch(addressRepositoryProvider),
       headings: ref.watch(headingRepositoryProvider),
+      clock: ref.watch(ntpClockProvider).now,
     ));
 
 final recordVideoProvider = Provider((ref) => RecordVideo(
@@ -136,3 +138,17 @@ final headingStreamProvider =
     StreamProvider.autoDispose<double>((ref) => ref.watch(headingRepositoryProvider).headings);
 
 final motionStreamProvider = StreamProvider.autoDispose<double>((ref) => ref.watch(stabilityRepositoryProvider).motion);
+
+/// Network-corrected clock. Offset is refreshed in the background only.
+final ntpClockProvider = Provider<NtpClock>((ref) => NtpClock());
+
+/// Syncs (or resets) the clock whenever the setting changes. Watched by the app root.
+final ntpSyncProvider = FutureProvider<bool>((ref) async {
+  final enabled = ref.watch(settingsProvider.select((s) => s.ntpEnabled));
+  final clock = ref.read(ntpClockProvider);
+  if (!enabled) {
+    clock.reset();
+    return false;
+  }
+  return clock.sync();
+});

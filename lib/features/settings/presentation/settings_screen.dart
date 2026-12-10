@@ -120,6 +120,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             SwitchListTile(title: Text(l.watermarkEnabled), value: s.watermarkEnabled, onChanged: (v) => n.update((x) => x.copyWith(watermarkEnabled: v))),
             ListTile(title: Text(l.editWatermark), trailing: const Icon(Icons.chevron_right), onTap: () => context.push(AppRoutes.watermark)),
             SwitchListTile(title: Text(l.saveOriginal), subtitle: Text(l.saveOriginalHint), value: s.saveOriginal, onChanged: (v) => n.update((x) => x.copyWith(saveOriginal: v))),
+            SwitchListTile(title: Text(l.ntpTitle), subtitle: Text(l.ntpHint), value: s.ntpEnabled, onChanged: (v) => n.update((x) => x.copyWith(ntpEnabled: v))),
           ]),
           section(Icons.palette_outlined, l.sectionApp, [
             label(l.language),

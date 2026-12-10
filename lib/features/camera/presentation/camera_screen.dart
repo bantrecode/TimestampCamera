@@ -20,7 +20,7 @@ import 'widgets/camera_preview.dart';
 import 'widgets/quick_options_sheet.dart';
 
 final _clockProvider = StreamProvider.autoDispose<DateTime>(
-  (ref) => Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now()),
+  (ref) => Stream.periodic(const Duration(seconds: 1), (_) => ref.read(ntpClockProvider).now()),
 );
 
 /// Height reserved below the preview for the zoom / mode / shutter panel.
@@ -372,7 +372,7 @@ class _LiveWatermark extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final config = ref.watch(watermarkProvider);
-    final now = ref.watch(_clockProvider).value ?? DateTime.now();
+    final now = ref.watch(_clockProvider).value ?? ref.read(ntpClockProvider).now();
     final loc = ref.watch(locationStreamProvider).value;
     // Whole degrees only: avoids rebuilding the overlay on every compass tick.
     final heading = ref.watch(headingStreamProvider.select((h) => h.value?.roundToDouble()));

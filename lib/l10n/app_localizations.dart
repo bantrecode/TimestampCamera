@@ -1009,6 +1009,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove logo'**
   String get removeLogo;
+
+  /// No description provided for @sizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get sizeLabel;
+
+  /// No description provided for @ntpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network time (NTP)'**
+  String get ntpTitle;
+
+  /// No description provided for @ntpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the stamped time using an internet time server. Needs a connection only to sync, shooting stays offline.'**
+  String get ntpHint;
+
+  /// No description provided for @sha256Label.
+  ///
+  /// In en, this message translates to:
+  /// **'SHA-256 of original'**
+  String get sha256Label;
+
+  /// No description provided for @hashCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash copied'**
+  String get hashCopied;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF report'**
+  String get exportPdf;
+
+  /// No description provided for @pdfReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo report'**
+  String get pdfReportTitle;
+
+  /// No description provided for @pdfGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating PDF…'**
+  String get pdfGenerating;
+
+  /// No description provided for @pdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the PDF'**
+  String get pdfFailed;
+
+  /// No description provided for @pdfNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one photo (videos are skipped)'**
+  String get pdfNoPhotos;
+
+  /// No description provided for @pdfPageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String pdfPageOf(int page, int total);
+
+  /// No description provided for @pdfGeneratedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {time}'**
+  String pdfGeneratedAt(String time);
+
+  /// No description provided for @tplInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspection / QC'**
+  String get tplInspection;
+
+  /// No description provided for @tplRealEstate.
+  ///
+  /// In en, this message translates to:
+  /// **'Real estate'**
+  String get tplRealEstate;
+
+  /// No description provided for @tplSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol / security'**
+  String get tplSecurity;
 }
 
 class _AppLocalizationsDelegate

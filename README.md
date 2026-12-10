@@ -21,6 +21,7 @@ Mọi phiên bản: <https://github.com/bantrecode/TimestampCamera/releases>
 - Watermark: ngày giờ, múi giờ, tọa độ, địa chỉ, độ cao, la bàn, ghi chú, tên dự án, người chụp, logo. Chỉ chữ có bóng, không khung nền.
 - 5 template dựng sẵn, màn hình chỉnh watermark có xem trước trực tiếp.
 - Chống mờ: chỉ báo giữ vững máy, chờ máy ổn định, chụp liên tiếp chọn khung nét nhất.
+- Xuất báo cáo PDF nhiều ảnh, mã băm SHA-256 của ảnh gốc, giờ NTP tùy chọn.
 - Camera trước và sau, zoom, lấy nét chạm, bù phơi sáng, flash, lưới.
 - Thư viện trong app (ảnh và video), lưu vào album "TimestampCamera", chia sẻ, xóa.
 - Tiếng Việt và tiếng Anh, giao diện sáng/tối.
@@ -31,7 +32,7 @@ Mọi phiên bản: <https://github.com/bantrecode/TimestampCamera/releases>
 flutter pub get
 flutter run                       # chạy trên máy/emulator
 flutter build apk --release       # APK tại build/app/outputs/flutter-apk/
-flutter test                      # 55 test
+flutter test                      # 61 test
 ```
 
 Kiến trúc: Clean Architecture + MVVM + Riverpod. Plugin camera native nằm ở `packages/native_camera`.

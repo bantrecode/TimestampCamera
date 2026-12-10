@@ -486,4 +486,54 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get removeLogo => 'Xóa logo';
+
+  @override
+  String get sizeLabel => 'Kích thước';
+
+  @override
+  String get ntpTitle => 'Giờ mạng (NTP)';
+
+  @override
+  String get ntpHint =>
+      'Chỉnh giờ đóng dấu theo máy chủ thời gian trên mạng. Chỉ cần mạng lúc đồng bộ, chụp vẫn hoạt động offline.';
+
+  @override
+  String get sha256Label => 'SHA-256 của ảnh gốc';
+
+  @override
+  String get hashCopied => 'Đã sao chép mã băm';
+
+  @override
+  String get exportPdf => 'Xuất báo cáo PDF';
+
+  @override
+  String get pdfReportTitle => 'Báo cáo hình ảnh';
+
+  @override
+  String get pdfGenerating => 'Đang tạo PDF…';
+
+  @override
+  String get pdfFailed => 'Không tạo được PDF';
+
+  @override
+  String get pdfNoPhotos => 'Hãy chọn ít nhất một ảnh (video sẽ bị bỏ qua)';
+
+  @override
+  String pdfPageOf(int page, int total) {
+    return 'Trang $page/$total';
+  }
+
+  @override
+  String pdfGeneratedAt(String time) {
+    return 'Tạo lúc $time';
+  }
+
+  @override
+  String get tplInspection => 'Kiểm tra / QC';
+
+  @override
+  String get tplRealEstate => 'Bất động sản';
+
+  @override
+  String get tplSecurity => 'Tuần tra / bảo vệ';
 }

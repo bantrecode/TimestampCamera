@@ -45,10 +45,10 @@ void main() {
       expect(c.fontScale, 0.08); // clamped
     });
 
-    test('five templates exist and differ', () {
-      expect(WatermarkTemplates.ids.length, 5);
+    test('eight templates exist and differ', () {
+      expect(WatermarkTemplates.ids.length, 8);
       final fieldSets = WatermarkTemplates.ids.map((id) => WatermarkTemplates.apply(id, const WatermarkConfig()).fields.join(',')).toSet();
-      expect(fieldSets.length, 5);
+      expect(fieldSets.length, 8);
     });
   });
 

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'package:path/path.dart' as p;
 
 import 'package:flutter/material.dart';
@@ -111,7 +113,14 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
               child: Center(child: Image.file(File(rec.path), fit: BoxFit.contain, cacheWidth: 2048, errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.white54, size: 64))),
             ),
           ),
-          Container(
+          GestureDetector(
+            onLongPress: rec.sha256 == null
+                ? null
+                : () async {
+                    await Clipboard.setData(ClipboardData(text: rec.sha256!));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.hashCopied)));
+                  },
+            child: Container(
             color: Colors.black87,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             width: double.infinity,
@@ -121,10 +130,11 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
                 if (rec.address != null) rec.address!,
                 if (rec.latitude != null) '${rec.latitude!.toStringAsFixed(5)}, ${rec.longitude!.toStringAsFixed(5)}' else l.noLocation,
                 if (rec.isMockLocation) l.mockLocation,
+                if (rec.sha256 != null) 'SHA-256: ${rec.sha256!.substring(0, 16)}…',
               ].join('\n'),
               style: const TextStyle(color: Colors.white70, fontSize: 12),
             ),
-          ),
+          )),
           SafeArea(
             top: false,
             child: Container(

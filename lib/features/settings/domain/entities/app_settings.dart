@@ -33,6 +33,7 @@ class AppSettings {
     this.intervalSeconds = 0,
     this.touchToShoot = false,
     this.shutterSound = true,
+    this.ntpEnabled = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -58,6 +59,7 @@ class AppSettings {
       intervalSeconds: (j['intervalSeconds'] as num?)?.toInt() ?? d.intervalSeconds,
       touchToShoot: (j['touchToShoot'] as bool?) ?? d.touchToShoot,
       shutterSound: (j['shutterSound'] as bool?) ?? d.shutterSound,
+      ntpEnabled: (j['ntpEnabled'] as bool?) ?? d.ntpEnabled,
     );
   }
 
@@ -99,6 +101,9 @@ class AppSettings {
   final bool touchToShoot;
   final bool shutterSound;
 
+  /// Correct timestamps with network time (fetched in the background).
+  final bool ntpEnabled;
+
   AppSettings copyWith({
     PhotoQuality? quality,
     PhotoFormat? format,
@@ -118,6 +123,7 @@ class AppSettings {
     int? intervalSeconds,
     bool? touchToShoot,
     bool? shutterSound,
+    bool? ntpEnabled,
   }) =>
       AppSettings(
         quality: quality ?? this.quality,
@@ -138,6 +144,7 @@ class AppSettings {
         intervalSeconds: intervalSeconds ?? this.intervalSeconds,
         touchToShoot: touchToShoot ?? this.touchToShoot,
         shutterSound: shutterSound ?? this.shutterSound,
+        ntpEnabled: ntpEnabled ?? this.ntpEnabled,
       );
 
   Map<String, dynamic> toJson() => {
@@ -159,5 +166,6 @@ class AppSettings {
         'intervalSeconds': intervalSeconds,
         'touchToShoot': touchToShoot,
         'shutterSound': shutterSound,
+        'ntpEnabled': ntpEnabled,
       };
 }

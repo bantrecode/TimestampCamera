@@ -194,7 +194,7 @@ class CameraViewModel extends Notifier<CameraUiState> {
         state = state.copyWith(failure: f);
         return Err(f);
       }
-      _recordStart = DateTime.now();
+      _recordStart = ref.read(ntpClockProvider).now();
       _locating = uc.locate();
       _noLocationText = noLocationText;
       _locale = locale;
@@ -213,7 +213,7 @@ class CameraViewModel extends Notifier<CameraUiState> {
     try {
       final settings = ref.read(settingsProvider);
       final result = await ref.read(recordVideoProvider).finish(
-            startedAt: _recordStart ?? DateTime.now(),
+            startedAt: _recordStart ?? ref.read(ntpClockProvider).now(),
             locating: _locating ?? Future.value(const LocationResult(LocationStatus.unavailable)),
             settings: settings,
             watermark: ref.read(watermarkProvider),

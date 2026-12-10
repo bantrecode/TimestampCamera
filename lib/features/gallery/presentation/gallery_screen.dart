@@ -1,3 +1,4 @@
+import '../data/pdf_report_builder.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -46,6 +47,40 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     await SharePlus.instance.share(ShareParams(files: files));
   }
 
+  Future<void> _exportPdf(List<PhotoRecord> all) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final photos = (all.where((r) => _selected.contains(r.id) && !r.isVideo).toList()..sort((a, b) => a.takenAt.compareTo(b.takenAt)));
+    if (photos.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.pdfNoPhotos)));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(l.pdfGenerating), duration: const Duration(seconds: 30)));
+    try {
+      final generated = DateFormat.yMd(Localizations.localeOf(context).toLanguageTag()).add_Hms().format(DateTime.now());
+      final path = await const PdfReportBuilder().build(
+        photos,
+        PdfReportLabels(
+          title: l.pdfReportTitle,
+          generatedAt: l.pdfGeneratedAt(generated),
+          pageOf: (page, total) => l.pdfPageOf(page, total),
+          dateTime: l.fieldDateTime,
+          address: l.fieldAddress,
+          coordinates: l.fieldCoordinates,
+          note: l.fieldNote,
+          size: l.sizeLabel,
+          sha256: l.sha256Label,
+          noLocation: l.noLocation,
+        ),
+      );
+      messenger.hideCurrentSnackBar();
+      await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'application/pdf')]));
+    } catch (_) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(l.pdfFailed)));
+    }
+  }
+
   Future<void> _deleteSelected(List<PhotoRecord> all) async {
     final l = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
@@ -87,6 +122,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
         actions: [
           if (selecting) ...[
             IconButton(tooltip: l.share, icon: const Icon(Icons.share), onPressed: () => _shareSelected(all)),
+            IconButton(tooltip: l.exportPdf, icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: () => _exportPdf(all)),
             IconButton(tooltip: l.delete, icon: const Icon(Icons.delete_outline), onPressed: () => _deleteSelected(all)),
           ] else
             IconButton(tooltip: l.filterByDate, icon: const Icon(Icons.date_range), onPressed: _pickRange),

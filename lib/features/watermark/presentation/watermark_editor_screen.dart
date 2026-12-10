@@ -73,6 +73,9 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
         'full' => l.tplFull,
         'delivery' => l.tplDelivery,
         'construction' => l.tplConstruction,
+        'inspection' => l.tplInspection,
+        'realestate' => l.tplRealEstate,
+        'security' => l.tplSecurity,
         _ => l.tplAttendance,
       };
 

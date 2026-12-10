@@ -21,3 +21,12 @@
 - **Audio** needs RECORD_AUDIO; if denied the clip is recorded silently.
 - **iOS** (written on Windows, not compiled): `AVCaptureMovieFileOutput` (H.264, mirrored for the front camera) inside the same `AVCaptureSession`; photo mode uses the `.photo` preset, video mode switches to 1080p. The watermark is burned in by re-exporting with `AVAssetExportSession` + `AVVideoCompositionCoreAnimationTool`: a `CATextLayer` whose `string` is keyframe-animated once per second (discrete) so the clock runs. Text strings are tiny, unlike per-second full-frame bitmaps which would take hundreds of MB.
 - DB schema v2 adds `isVideo`, `durationMs`, `thumbPath` to `Photos` (migration included).
+
+## Phase 6 extras
+
+- **SHA-256**: computed (streamed, `crypto`) on the raw capture *before* the watermark is drawn, stored in `photos.sha256` (DB schema v3). It proves the unstamped pixels; the stamped JPEG differs by design. Shown in the photo view (long-press copies the full hash) and in the PDF report. Videos are not hashed.
+- **NTP**: own SNTP client over UDP (`core/time/ntp_clock.dart`, no dependency). Optional setting (off by default). The offset is fetched in the background when the setting is on; the shutter path only adds a stored offset, so capture stays offline and instant. On failure the device clock is used silently.
+- **PDF report**: `pdf` package, one photo per A4 page with time, address, coordinates, note, size and hash. Photos are decoded at 1100 px width (never the full bitmap) and embedded as deflated raw pixels. Roboto is bundled (`assets/fonts`, Apache 2.0) because the built-in PDF fonts lack Vietnamese glyphs. Triggered from gallery multi-select; videos are skipped.
+- **Templates**: added Inspection/QC, Real estate, Patrol/security (8 total).
+- **Mini-map: not done.** A map needs tiles from the network (or large offline tile packs), which conflicts with the offline-only rule. Revisit with an offline vector map if wanted.
+- **Home-screen widget / lock-screen launch: not done** (needs native widget code per platform; not testable here for iOS).

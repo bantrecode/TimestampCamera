@@ -155,5 +155,22 @@
   "fieldSpeed": "Speed",
   "fieldIndex": "Photo number",
   "chooseLogo": "Choose logo",
-  "removeLogo": "Remove logo"
+  "removeLogo": "Remove logo",
+  "sizeLabel": "Size",
+  "ntpTitle": "Network time (NTP)",
+  "ntpHint": "Correct the stamped time using an internet time server. Needs a connection only to sync, shooting stays offline.",
+  "sha256Label": "SHA-256 of original",
+  "hashCopied": "Hash copied",
+  "exportPdf": "Export PDF report",
+  "pdfReportTitle": "Photo report",
+  "pdfGenerating": "Creating PDF…",
+  "pdfFailed": "Could not create the PDF",
+  "pdfNoPhotos": "Select at least one photo (videos are skipped)",
+  "pdfPageOf": "Page {page} of {total}",
+  "@pdfPageOf": { "placeholders": { "page": { "type": "int" }, "total": { "type": "int" } } },
+  "pdfGeneratedAt": "Generated {time}",
+  "@pdfGeneratedAt": { "placeholders": { "time": { "type": "String" } } },
+  "tplInspection": "Inspection / QC",
+  "tplRealEstate": "Real estate",
+  "tplSecurity": "Patrol / security"
 }

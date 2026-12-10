@@ -2,7 +2,7 @@ import 'watermark_config.dart';
 
 /// Built-in presets. Names are localized by id in the UI.
 abstract final class WatermarkTemplates {
-  static const ids = ['minimal', 'full', 'delivery', 'construction', 'attendance'];
+  static const ids = ['minimal', 'full', 'delivery', 'construction', 'attendance', 'inspection', 'realestate', 'security'];
 
   static WatermarkConfig apply(String id, WatermarkConfig base) {
     final keep = base.copyWith(templateId: id);
@@ -60,6 +60,47 @@ abstract final class WatermarkTemplates {
           align: WatermarkAlign.center,
           bold: true,
           backgroundColor: 0xB3000000,
+        );
+      case 'inspection':
+        return keep.copyWith(
+          fields: const [
+            WatermarkField.project,
+            WatermarkField.note,
+            WatermarkField.dateTime,
+            WatermarkField.author,
+            WatermarkField.photoIndex,
+          ],
+          dateFormatId: 'dmy24',
+          fontScale: 0.028,
+          position: WatermarkPosition.bottomLeft,
+          bold: true,
+        );
+      case 'realestate':
+        return keep.copyWith(
+          fields: const [
+            WatermarkField.address,
+            WatermarkField.coordinates,
+            WatermarkField.dateTime,
+            WatermarkField.note,
+          ],
+          dateFormatId: 'dmy24',
+          fontScale: 0.027,
+          position: WatermarkPosition.bottomLeft,
+        );
+      case 'security':
+        return keep.copyWith(
+          fields: const [
+            WatermarkField.dateTime,
+            WatermarkField.timezone,
+            WatermarkField.coordinates,
+            WatermarkField.compass,
+            WatermarkField.author,
+          ],
+          dateFormatId: 'iso24',
+          fontScale: 0.026,
+          position: WatermarkPosition.bottomRight,
+          align: WatermarkAlign.right,
+          bold: true,
         );
       case 'full':
       default:

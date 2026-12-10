@@ -60,3 +60,10 @@ The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written wit
 - [ ] Deny the microphone: video is recorded without sound.
 - [ ] Very short tap-tap: friendly "too short" message.
 - [ ] Clip lands in the Photos album "TimestampCamera"; shares via Zalo/Messenger with the watermark.
+
+## Phase 6 extras (manual checks)
+
+- [ ] Settings > Network time (NTP) on, then set the phone clock 2 min wrong: stamped time should be correct after a few seconds online; offline it falls back to device time.
+- [ ] Capture a photo: the viewer shows `SHA-256: ...`; long-press the info text copies the full hash. `sha256sum` of the `_original` file (Save original on) must match.
+- [ ] Gallery: select several photos > PDF icon > share sheet opens with a multi-page PDF; Vietnamese text renders; works with 20+ photos without running out of memory.
+- [ ] Watermark editor lists 8 templates; the 3 new ones look right.

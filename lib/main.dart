@@ -27,6 +27,7 @@ class TimestampCameraApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    ref.watch(ntpSyncProvider); // background network-time sync
     return MaterialApp.router(
       onGenerateTitle: (c) => AppLocalizations.of(c)!.appName,
       debugShowCheckedModeBanner: false,

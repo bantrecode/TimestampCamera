@@ -151,5 +151,22 @@
   "fieldSpeed": "Tốc độ",
   "fieldIndex": "Số thứ tự ảnh",
   "chooseLogo": "Chọn logo",
-  "removeLogo": "Xóa logo"
+  "removeLogo": "Xóa logo",
+  "sizeLabel": "Kích thước",
+  "ntpTitle": "Giờ mạng (NTP)",
+  "ntpHint": "Chỉnh giờ đóng dấu theo máy chủ thời gian trên mạng. Chỉ cần mạng lúc đồng bộ, chụp vẫn hoạt động offline.",
+  "sha256Label": "SHA-256 của ảnh gốc",
+  "hashCopied": "Đã sao chép mã băm",
+  "exportPdf": "Xuất báo cáo PDF",
+  "pdfReportTitle": "Báo cáo hình ảnh",
+  "pdfGenerating": "Đang tạo PDF…",
+  "pdfFailed": "Không tạo được PDF",
+  "pdfNoPhotos": "Hãy chọn ít nhất một ảnh (video sẽ bị bỏ qua)",
+  "pdfPageOf": "Trang {page}/{total}",
+  "": { "placeholders": { "page": { "type": "int" }, "total": { "type": "int" } } },
+  "pdfGeneratedAt": "Tạo lúc {time}",
+  "": { "placeholders": { "time": { "type": "String" } } },
+  "tplInspection": "Kiểm tra / QC",
+  "tplRealEstate": "Bất động sản",
+  "tplSecurity": "Tuần tra / bảo vệ"
 }

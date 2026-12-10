@@ -18,6 +18,7 @@ class PhotoRecord {
     this.isVideo = false,
     this.durationMs = 0,
     this.thumbPath,
+    this.sha256,
   });
 
   final int? id;
@@ -42,6 +43,9 @@ class PhotoRecord {
   /// Small JPEG still used as the grid thumbnail of a video.
   final String? thumbPath;
 
+  /// SHA-256 (hex) of the unstamped capture, proof the pixels were not edited.
+  final String? sha256;
+
   PhotoRecord copyWith({int? id, String? path}) => PhotoRecord(
         id: id ?? this.id,
         path: path ?? this.path,
@@ -60,5 +64,6 @@ class PhotoRecord {
         isVideo: isVideo,
         durationMs: durationMs,
         thumbPath: thumbPath,
+        sha256: sha256,
       );
 }

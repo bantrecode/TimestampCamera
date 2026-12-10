@@ -487,4 +487,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeLogo => 'Remove logo';
+
+  @override
+  String get sizeLabel => 'Size';
+
+  @override
+  String get ntpTitle => 'Network time (NTP)';
+
+  @override
+  String get ntpHint =>
+      'Correct the stamped time using an internet time server. Needs a connection only to sync, shooting stays offline.';
+
+  @override
+  String get sha256Label => 'SHA-256 of original';
+
+  @override
+  String get hashCopied => 'Hash copied';
+
+  @override
+  String get exportPdf => 'Export PDF report';
+
+  @override
+  String get pdfReportTitle => 'Photo report';
+
+  @override
+  String get pdfGenerating => 'Creating PDF…';
+
+  @override
+  String get pdfFailed => 'Could not create the PDF';
+
+  @override
+  String get pdfNoPhotos => 'Select at least one photo (videos are skipped)';
+
+  @override
+  String pdfPageOf(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String pdfGeneratedAt(String time) {
+    return 'Generated $time';
+  }
+
+  @override
+  String get tplInspection => 'Inspection / QC';
+
+  @override
+  String get tplRealEstate => 'Real estate';
+
+  @override
+  String get tplSecurity => 'Patrol / security';
 }

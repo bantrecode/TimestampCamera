@@ -26,6 +26,7 @@ class PhotoRepositoryImpl implements PhotoRepository {
         isVideo: r.isVideo,
         durationMs: r.durationMs,
         thumbPath: r.thumbPath,
+        sha256: r.sha256,
       );
 
   @override
@@ -53,6 +54,7 @@ class PhotoRepositoryImpl implements PhotoRepository {
           isVideo: Value(r.isVideo),
           durationMs: Value(r.durationMs),
           thumbPath: Value(r.thumbPath),
+          sha256: Value(r.sha256),
         ));
     return r.copyWith(id: id);
   }

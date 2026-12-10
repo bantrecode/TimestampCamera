@@ -1,12 +1,13 @@
 name: timestamp_camera
 description: "Timestamp camera: max-quality photos stamped with time, GPS and notes."
 publish_to: 'none'
-version: 1.3.0+4
+version: 1.4.0+5
 
 environment:
   sdk: ^3.13.5
 
 dependencies:
+  crypto: ^3.0.8
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   exif: ^3.3.0
@@ -27,6 +28,7 @@ dependencies:
     path: packages/native_camera
   path: ^1.9.1
   path_provider: ^2.1.6
+  pdf: ^3.13.1
   permission_handler: ^13.1.1
   riverpod_annotation: ^4.0.8
   sensors_plus: ^7.1.1
@@ -51,6 +53,12 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

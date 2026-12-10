@@ -1,6 +1,7 @@
 import '../../../../core/constants/quality_thresholds.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../core/utils/file_hash.dart';
 import '../../../gallery/domain/entities/photo_record.dart';
 import '../../../gallery/domain/repositories/gallery_repository.dart';
 import '../../../location/domain/entities/location_info.dart';
@@ -36,6 +37,7 @@ class CapturePhoto {
     required this.location,
     required this.address,
     required this.headings,
+    this.clock = DateTime.now,
   });
 
   final CameraRepository camera;
@@ -49,6 +51,9 @@ class CapturePhoto {
   final AddressRepository address;
   final HeadingRepository headings;
 
+  /// Time source (device time, or NTP-corrected).
+  final DateTime Function() clock;
+
   Future<Result<CaptureOutcome>> call({
     required AppSettings settings,
     required WatermarkConfig watermark,
@@ -60,7 +65,7 @@ class CapturePhoto {
     if (settings.captureWhenSteady) {
       await stability.waitUntilSteady(QualityThresholds.maxStabilityWait);
     }
-    final shotTime = DateTime.now();
+    final shotTime = clock();
     // Location lookup runs while the sensor exposes; it never blocks capture
     // for more than a short timeout.
     final locFuture = location.current(timeout: const Duration(seconds: 2));
@@ -92,6 +97,8 @@ class CapturePhoto {
         }
       }
     }
+
+    final digest = await FileHash.sha256Of(best.path);
 
     final locResult = await locFuture;
     final loc = locResult.info;
@@ -149,6 +156,7 @@ class CapturePhoto {
       height: frame.height,
       sizeBytes: frame.sizeBytes,
       sharpness: bestScore,
+      sha256: digest,
     ));
     return Ok(CaptureOutcome(
       record: record,
