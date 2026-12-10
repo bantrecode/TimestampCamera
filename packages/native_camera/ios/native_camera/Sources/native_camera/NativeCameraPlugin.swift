@@ -8,7 +8,7 @@ import UIKit
 /// NOTE: written on Windows, not yet compiled. See docs/TESTING.md for the
 /// macOS checklist.
 public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, FlutterStreamHandler,
-    AVCaptureVideoDataOutputSampleBufferDelegate, AVCapturePhotoCaptureDelegate
+    AVCaptureVideoDataOutputSampleBufferDelegate, AVCapturePhotoCaptureDelegate, AVCaptureFileOutputRecordingDelegate
 {
     private let registrar: FlutterPluginRegistrar
     private var eventSink: FlutterEventSink?
@@ -30,6 +30,12 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
     private var captureResult: FlutterResult?
     private var captureOptions: [String: Any] = [:]
     private var captureURL: URL?
+
+    // Video
+    private let movieOutput = AVCaptureMovieFileOutput()
+    private var audioInput: AVCaptureDeviceInput?
+    private var videoMode = false
+    private var recordResult: FlutterResult?
 
     init(registrar: FlutterPluginRegistrar) {
         self.registrar = registrar
@@ -84,6 +90,11 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             result(nil)
         case "capture": capture(args, result)
         case "applyWatermark": applyWatermark(args, result)
+        case "setMode": setMode(args["mode"] as? String ?? "photo", result)
+        case "startRecording": startRecording(args, result)
+        case "stopRecording": stopRecording(result)
+        case "applyVideoWatermark": applyVideoWatermark(args, result)
+        case "videoThumbnail": videoThumbnail(args, result)
         case "dispose":
             dispose()
             result(nil)
@@ -203,7 +214,8 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         sessionQueue.async {
             if let dev = AVCaptureDevice(uniqueID: id), let input = try? AVCaptureDeviceInput(device: dev) {
                 self.session.beginConfiguration()
-                self.session.inputs.forEach { self.session.removeInput($0) }
+                // Replace only the camera input; the microphone input (video mode) stays.
+                if let old = self.input { self.session.removeInput(old) }
                 if self.session.canAddInput(input) { self.session.addInput(input) }
                 self.device = dev
                 self.input = input
@@ -219,9 +231,14 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
     }
 
     private func dispose() {
+        if movieOutput.isRecording { movieOutput.stopRecording() }
         sessionQueue.async {
             self.session.stopRunning()
             self.session.inputs.forEach { self.session.removeInput($0) }
+            // The next createPreview always starts in photo mode.
+            self.session.removeOutput(self.movieOutput)
+            self.audioInput = nil
+            self.videoMode = false
         }
         if textureId >= 0 {
             registrar.textures().unregisterTexture(textureId)
@@ -378,8 +395,15 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         case "auto": if supportedFlash.contains(.auto) { settings.flashMode = .auto }
         default: settings.flashMode = .off
         }
-        if let conn = photoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(currentVideoRotation()) {
-            conn.videoRotationAngle = currentVideoRotation()
+        if let conn = photoOutput.connection(with: .video) {
+            if conn.isVideoRotationAngleSupported(currentVideoRotation()) {
+                conn.videoRotationAngle = currentVideoRotation()
+            }
+            // Front camera photos match the (mirrored) preview.
+            if conn.isVideoMirroringSupported {
+                conn.automaticallyAdjustsVideoMirroring = false
+                conn.isVideoMirrored = (d.position == .front)
+            }
         }
         let dir = (args["outputDir"] as? String).map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("captures")
@@ -470,7 +494,6 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         let fontScale = CGFloat(args["fontScale"] as? Double ?? 0.028)
         let opacity = args["opacity"] as? Double ?? 1
         let textColor = color(args["textColor"] as? Int ?? 0xFFFF_FFFF, opacity: opacity)
-        let bgColor = color(args["backgroundColor"] as? Int ?? 0x9900_0000, opacity: opacity)
         let position = args["position"] as? String ?? "bottomLeft"
         let align = args["align"] as? String ?? "left"
         let bold = args["bold"] as? Bool ?? false
@@ -493,8 +516,8 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             let fontSize = size.width * fontScale
             let font = self.watermarkFont(fontKey, size: fontSize, bold: bold)
             let shadow = NSShadow()
-            shadow.shadowColor = UIColor.black.withAlphaComponent(0.8)
-            shadow.shadowBlurRadius = fontSize * 0.08
+            shadow.shadowColor = UIColor.black.withAlphaComponent(0.9)
+            shadow.shadowBlurRadius = fontSize * 0.15
             shadow.shadowOffset = CGSize(width: 0, height: fontSize * 0.04)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor, .shadow: shadow]
             let pad = fontSize * 0.6
@@ -514,9 +537,6 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             default: left = margin
             }
             let top: CGFloat = (position == "topLeft" || position == "topRight") ? margin : size.height - margin - blockH
-            let rect = CGRect(x: left, y: top, width: blockW, height: blockH)
-            bgColor.setFill()
-            UIBezierPath(roundedRect: rect, cornerRadius: pad * 0.5).fill()
             var y = top + pad
             if let logo = logo {
                 let lx: CGFloat
@@ -579,5 +599,350 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             throw NSError(domain: "native_camera", code: 3, userInfo: [NSLocalizedDescriptionKey: "write_failed"])
         }
         return describe(URL(fileURLWithPath: outputPath))
+    }
+}
+
+// MARK: - Video
+
+extension NativeCameraPlugin {
+    /// Switches the session between still (.photo preset) and video (1080p + movie output).
+    fileprivate func setMode(_ mode: String, _ result: @escaping FlutterResult) {
+        let wantVideo = mode == "video"
+        if movieOutput.isRecording {
+            result(FlutterError(code: "recording_in_progress", message: "Stop recording first", details: nil))
+            return
+        }
+        if wantVideo == videoMode {
+            result(nil)
+            return
+        }
+        let apply: (Bool) -> Void = { audioGranted in
+            self.sessionQueue.async {
+                self.session.beginConfiguration()
+                if wantVideo {
+                    let preset: AVCaptureSession.Preset = self.session.canSetSessionPreset(.hd1920x1080) ? .hd1920x1080 : .high
+                    self.session.sessionPreset = preset
+                    if self.session.canAddOutput(self.movieOutput) { self.session.addOutput(self.movieOutput) }
+                    if audioGranted, self.audioInput == nil,
+                       let mic = AVCaptureDevice.default(for: .audio),
+                       let micInput = try? AVCaptureDeviceInput(device: mic),
+                       self.session.canAddInput(micInput)
+                    {
+                        self.session.addInput(micInput)
+                        self.audioInput = micInput
+                    }
+                } else {
+                    self.session.removeOutput(self.movieOutput)
+                    if let a = self.audioInput {
+                        self.session.removeInput(a)
+                        self.audioInput = nil
+                    }
+                    self.session.sessionPreset = .photo
+                }
+                self.videoMode = wantVideo
+                self.configureConnections()
+                if let d = self.device { self.configurePhotoOutput(d) }
+                self.session.commitConfiguration()
+                DispatchQueue.main.async {
+                    self.publishState()
+                    result(nil)
+                }
+            }
+        }
+        if wantVideo {
+            AVCaptureDevice.requestAccess(for: .audio) { apply($0) }
+        } else {
+            apply(false)
+        }
+    }
+
+    fileprivate func startRecording(_ args: [String: Any], _ result: @escaping FlutterResult) {
+        guard videoMode, session.outputs.contains(movieOutput) else {
+            result(FlutterError(code: "not_in_video_mode", message: "Switch to video mode first", details: nil))
+            return
+        }
+        guard !movieOutput.isRecording else {
+            result(FlutterError(code: "already_recording", message: "Already recording", details: nil))
+            return
+        }
+        let dir = (args["outputDir"] as? String).map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("captures")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("VID_\(Int(Date().timeIntervalSince1970 * 1000)).mp4")
+        try? FileManager.default.removeItem(at: url)
+        if let conn = movieOutput.connection(with: .video) {
+            let angle = currentVideoRotation()
+            if conn.isVideoRotationAngleSupported(angle) { conn.videoRotationAngle = angle }
+            // Front camera video matches the mirrored preview.
+            if conn.isVideoMirroringSupported {
+                conn.automaticallyAdjustsVideoMirroring = false
+                conn.isVideoMirrored = (device?.position == .front)
+            }
+            // H.264 plays everywhere (Zalo, Messenger, e-mail).
+            if movieOutput.availableVideoCodecTypes.contains(.h264) {
+                movieOutput.setOutputSettings([AVVideoCodecKey: AVVideoCodecType.h264], for: conn)
+            }
+        }
+        movieOutput.startRecording(to: url, recordingDelegate: self)
+        result(nil)
+    }
+
+    fileprivate func stopRecording(_ result: @escaping FlutterResult) {
+        guard movieOutput.isRecording else {
+            result(FlutterError(code: "not_recording", message: "Not recording", details: nil))
+            return
+        }
+        recordResult = result
+        movieOutput.stopRecording()
+    }
+
+    public func fileOutput(
+        _ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL,
+        from connections: [AVCaptureConnection], error: Error?
+    ) {
+        let reply = recordResult
+        recordResult = nil
+        // Some "errors" (e.g. disk limit reached) still leave a usable file.
+        let succeeded = (error as NSError?)?.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool ?? (error == nil)
+        guard succeeded, FileManager.default.fileExists(atPath: outputFileURL.path) else {
+            reply?(FlutterError(code: "record_failed", message: error?.localizedDescription ?? "Recording failed", details: nil))
+            return
+        }
+        let info = describeVideo(outputFileURL)
+        if (info["durationMs"] as? Int ?? 0) < 300 {
+            try? FileManager.default.removeItem(at: outputFileURL)
+            reply?(FlutterError(code: "record_too_short", message: "record_too_short", details: nil))
+            return
+        }
+        reply?(info)
+    }
+
+    /// Upright size, duration and byte size of a video file.
+    fileprivate func describeVideo(_ url: URL) -> [String: Any] {
+        let asset = AVURLAsset(url: url)
+        let seconds = CMTimeGetSeconds(asset.duration)
+        var w = 0, h = 0, bitrate = 0
+        if let track = asset.tracks(withMediaType: .video).first {
+            let r = CGRect(origin: .zero, size: track.naturalSize).applying(track.preferredTransform)
+            w = Int(abs(r.width).rounded())
+            h = Int(abs(r.height).rounded())
+            bitrate = Int(track.estimatedDataRate)
+        }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        return [
+            "path": url.path, "width": w, "height": h, "format": "mp4", "size": size,
+            "durationMs": Int((seconds.isFinite ? seconds : 0) * 1000), "bitrate": bitrate,
+        ]
+    }
+
+    fileprivate func videoThumbnail(_ args: [String: Any], _ result: @escaping FlutterResult) {
+        guard let inputPath = args["inputPath"] as? String, let outputPath = args["outputPath"] as? String else {
+            result(FlutterError(code: "thumbnail_failed", message: "bad_arguments", details: nil))
+            return
+        }
+        let maxSide = CGFloat(max(64, args["maxSide"] as? Int ?? 640))
+        DispatchQueue.global(qos: .utility).async {
+            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: URL(fileURLWithPath: inputPath)))
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: maxSide, height: maxSide)
+            do {
+                let cg = try generator.copyCGImage(at: CMTime(seconds: 0.3, preferredTimescale: 600), actualTime: nil)
+                guard let data = UIImage(cgImage: cg).jpegData(compressionQuality: 0.85) else {
+                    throw NSError(domain: "native_camera", code: 4, userInfo: [NSLocalizedDescriptionKey: "encode_failed"])
+                }
+                try data.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
+                let out: [String: Any] = ["path": outputPath, "width": cg.width, "height": cg.height, "format": "jpeg", "size": data.count]
+                DispatchQueue.main.async { result(out) }
+            } catch {
+                DispatchQueue.main.async {
+                    result(FlutterError(code: "thumbnail_failed", message: error.localizedDescription, details: nil))
+                }
+            }
+        }
+    }
+
+    // MARK: Burn the watermark into a video
+
+    fileprivate func applyVideoWatermark(_ args: [String: Any], _ result: @escaping FlutterResult) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.renderVideoWatermark(args) { value in
+                DispatchQueue.main.async { result(value) }
+            }
+        }
+    }
+
+    /// Re-exports the clip with a Core Animation text layer whose string changes once per second
+    /// (so the clock keeps running). Same layout maths as the still-photo watermark.
+    private func renderVideoWatermark(_ args: [String: Any], completion: @escaping (Any) -> Void) {
+        func fail(_ message: String) {
+            completion(FlutterError(code: "watermark_failed", message: message, details: nil))
+        }
+        guard let inputPath = args["inputPath"] as? String,
+              let outputPath = args["outputPath"] as? String,
+              let frames = args["frames"] as? [[String]], !frames.isEmpty
+        else {
+            fail("bad_arguments")
+            return
+        }
+        let asset = AVURLAsset(url: URL(fileURLWithPath: inputPath))
+        guard let sourceVideo = asset.tracks(withMediaType: .video).first else {
+            fail("no_video_track")
+            return
+        }
+        let duration = asset.duration
+        let composition = AVMutableComposition()
+        guard let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            fail("composition_failed")
+            return
+        }
+        do {
+            let range = CMTimeRange(start: .zero, duration: duration)
+            try videoTrack.insertTimeRange(range, of: sourceVideo, at: .zero)
+            if let sourceAudio = asset.tracks(withMediaType: .audio).first,
+               let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            {
+                try audioTrack.insertTimeRange(range, of: sourceAudio, at: .zero)
+            }
+        } catch {
+            fail(error.localizedDescription)
+            return
+        }
+
+        // Recorded video is stored sideways with a rotation transform: render it upright.
+        let transform = sourceVideo.preferredTransform
+        let uprightRect = CGRect(origin: .zero, size: sourceVideo.naturalSize).applying(transform)
+        let renderSize = CGSize(width: abs(uprightRect.width), height: abs(uprightRect.height))
+
+        let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
+        layerInstruction.setTransform(transform, at: .zero)
+        let instruction = AVMutableVideoCompositionInstruction()
+        instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
+        instruction.layerInstructions = [layerInstruction]
+        let videoComposition = AVMutableVideoComposition()
+        videoComposition.renderSize = renderSize
+        let fps = sourceVideo.nominalFrameRate > 0 ? sourceVideo.nominalFrameRate : 30
+        videoComposition.frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps.rounded()))
+        videoComposition.instructions = [instruction]
+
+        // ---- Text style (mirrors the still-photo renderer) ----
+        let fontScale = CGFloat(args["fontScale"] as? Double ?? 0.028)
+        let opacity = args["opacity"] as? Double ?? 1
+        let textColor = color(args["textColor"] as? Int ?? 0xFFFF_FFFF, opacity: opacity)
+        let position = args["position"] as? String ?? "bottomLeft"
+        let align = args["align"] as? String ?? "left"
+        let bold = args["bold"] as? Bool ?? false
+        let fontKey = args["font"] as? String ?? "sans"
+        let marginScale = CGFloat(max(0, min(4, args["marginScale"] as? Double ?? 1)))
+        let fontSize = renderSize.width * fontScale
+        let font = watermarkFont(fontKey, size: fontSize, bold: bold)
+        let shadow = NSShadow()
+        shadow.shadowColor = UIColor.black.withAlphaComponent(0.9)
+        shadow.shadowBlurRadius = fontSize * 0.15
+        shadow.shadowOffset = CGSize(width: 0, height: fontSize * 0.05)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = font.lineHeight * 0.15
+        let alignment: NSTextAlignment = align == "center" ? .center : (align == "right" ? .right : .left)
+        paragraph.alignment = alignment
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: textColor, .shadow: shadow, .paragraphStyle: paragraph,
+        ]
+        let strings = frames.map { lines in
+            NSAttributedString(
+                string: lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n"),
+                attributes: attrs)
+        }
+        let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        var textW: CGFloat = 0, textH: CGFloat = 0
+        for s in strings {
+            let b = s.boundingRect(with: unbounded, options: [.usesLineFragmentOrigin], context: nil)
+            textW = max(textW, ceil(b.width))
+            textH = max(textH, ceil(b.height))
+        }
+        let hasText = textW > 0
+        if !hasText { textH = 0 }
+        let logo = (args["logoPath"] as? String).flatMap { UIImage(contentsOfFile: $0) }
+        guard hasText || logo != nil else {
+            fail("nothing_to_draw")
+            return
+        }
+
+        let pad = fontSize * 0.6
+        let margin = renderSize.width * 0.025 * marginScale
+        let logoH = logo == nil ? 0 : font.lineHeight * 2.2
+        let logoW = logo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
+        let gap: CGFloat = (logo != nil && hasText) ? pad * 0.5 : 0
+        let blockW = max(textW, logoW) + pad * 2
+        let blockH = logoH + gap + textH + pad * 2
+        let left: CGFloat
+        switch position {
+        case "topRight", "bottomRight": left = renderSize.width - margin - blockW
+        case "bottomCenter": left = (renderSize.width - blockW) / 2
+        default: left = margin
+        }
+        let top: CGFloat = (position == "topLeft" || position == "topRight") ? margin : renderSize.height - margin - blockH
+        // Core Animation layers in the export tool use a bottom-left origin.
+        func caY(top t: CGFloat, height h: CGFloat) -> CGFloat { renderSize.height - t - h }
+
+        let parent = CALayer()
+        parent.frame = CGRect(origin: .zero, size: renderSize)
+        let videoLayer = CALayer()
+        videoLayer.frame = parent.frame
+        parent.addSublayer(videoLayer)
+
+        var y = top + pad
+        if let logo = logo, let cg = logo.cgImage {
+            let lx: CGFloat
+            switch align {
+            case "center": lx = left + (blockW - logoW) / 2
+            case "right": lx = left + blockW - pad - logoW
+            default: lx = left + pad
+            }
+            let logoLayer = CALayer()
+            logoLayer.contents = cg
+            logoLayer.contentsGravity = .resizeAspect
+            logoLayer.opacity = Float(opacity)
+            logoLayer.frame = CGRect(x: lx, y: caY(top: y, height: logoH), width: logoW, height: logoH)
+            parent.addSublayer(logoLayer)
+            y += logoH + gap
+        }
+        if hasText {
+            let textLayer = CATextLayer()
+            textLayer.contentsScale = 1
+            textLayer.isWrapped = true
+            textLayer.truncationMode = .none
+            textLayer.alignmentMode = align == "center" ? .center : (align == "right" ? .right : .left)
+            textLayer.frame = CGRect(x: left + pad, y: caY(top: y, height: textH), width: blockW - pad * 2, height: textH)
+            textLayer.string = strings[0]
+            // One value per second; discrete so the text jumps instead of cross-fading.
+            let animation = CAKeyframeAnimation(keyPath: "string")
+            animation.values = strings
+            animation.keyTimes = strings.indices.map { NSNumber(value: Double($0) / Double(strings.count)) }
+            animation.calculationMode = .discrete
+            animation.duration = Double(strings.count)
+            animation.beginTime = AVCoreAnimationBeginTimeAtZero
+            animation.isRemovedOnCompletion = false
+            textLayer.add(animation, forKey: "clock")
+            parent.addSublayer(textLayer)
+        }
+        videoComposition.animationTool = AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: videoLayer, in: parent)
+
+        let outURL = URL(fileURLWithPath: outputPath)
+        try? FileManager.default.removeItem(at: outURL)
+        guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
+            fail("export_session_failed")
+            return
+        }
+        export.outputURL = outURL
+        export.outputFileType = .mp4
+        export.videoComposition = videoComposition
+        export.shouldOptimizeForNetworkUse = true
+        export.exportAsynchronously {
+            if export.status == .completed {
+                completion(self.describeVideo(outURL))
+            } else {
+                try? FileManager.default.removeItem(at: outURL)
+                fail(export.error?.localizedDescription ?? "export_failed")
+            }
+        }
     }
 }

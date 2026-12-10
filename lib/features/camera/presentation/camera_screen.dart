@@ -26,8 +26,8 @@ final _clockProvider = StreamProvider.autoDispose<DateTime>(
 /// Height reserved below the preview for the zoom / mode / shutter panel.
 const _bottomPanel = 236.0;
 
-/// Video recording is implemented for Android only (see docs/DECISIONS.md).
-final bool _videoSupported = Platform.isAndroid;
+/// Video recording: Android (CameraX + Media3) and iOS (AVFoundation); see docs/DECISIONS.md.
+final bool _videoSupported = Platform.isAndroid || Platform.isIOS;
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});

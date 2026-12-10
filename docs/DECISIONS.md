@@ -19,5 +19,5 @@
 - **Quality**: 1080p preferred, falling back to HD/SD. 4K is deliberately not offered because the post-recording re-encode would be very slow on mid-range phones.
 - **Front camera** videos are mirrored (`MIRROR_MODE_ON_FRONT_ONLY`) and photos are saved mirrored, so the result matches the preview.
 - **Audio** needs RECORD_AUDIO; if denied the clip is recorded silently.
-- **iOS**: not implemented. The video mode switch is hidden on iOS; the Swift plugin has no video methods yet (AVCaptureMovieFileOutput + AVAssetReader/Writer overlay would be the equivalent).
+- **iOS** (written on Windows, not compiled): `AVCaptureMovieFileOutput` (H.264, mirrored for the front camera) inside the same `AVCaptureSession`; photo mode uses the `.photo` preset, video mode switches to 1080p. The watermark is burned in by re-exporting with `AVAssetExportSession` + `AVVideoCompositionCoreAnimationTool`: a `CATextLayer` whose `string` is keyframe-animated once per second (discrete) so the clock runs. Text strings are tiny, unlike per-second full-frame bitmaps which would take hundreds of MB.
 - DB schema v2 adds `isVideo`, `durationMs`, `thumbPath` to `Photos` (migration included).

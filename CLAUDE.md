@@ -295,4 +295,4 @@ Khi xong (hoặc hết thời gian), tạo `docs/REPORT.md` gồm:
 | 3. Watermark | 🟡 Xong, thiếu golden test | |
 | 4. Thời gian và vị trí | ✅ Xong | |
 | 5. Ứng dụng hoàn chỉnh (MVP) | 🟡 Xong, chưa test máy thật | Xem docs/REPORT.md |
-| 6. Mở rộng | 🟡 Quay video có timestamp (Android) xong | Các mục khác chưa làm |
+| 6. Mở rộng | 🟡 Quay video có timestamp: Android xong, iOS viết chưa build | Các mục khác chưa làm |

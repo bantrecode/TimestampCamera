@@ -16,7 +16,7 @@
 
 1. `flutter pub get && cd ios && pod install`.
 2. `ios/Podfile` is generated on first build. Add to `post_install` for permission_handler:
-   `config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)', 'PERMISSION_CAMERA=1', 'PERMISSION_LOCATION_WHENINUSE=1']`
+   `config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)', 'PERMISSION_CAMERA=1', 'PERMISSION_LOCATION_WHENINUSE=1', 'PERMISSION_MICROPHONE=1']` (the microphone one is needed for video)
 3. In Xcode, add `ios/Runner/vi.lproj/InfoPlist.strings` and `en.lproj/InfoPlist.strings` to the Runner target (Vietnamese permission text).
 4. Fix any Swift compile errors in `NativeCameraPlugin.swift` (written without a compiler).
 5. Run on a real iPhone; go through the manual checklist.
@@ -47,3 +47,16 @@
 - [ ] 5 minute recording on a real phone: watermark processing time and memory are acceptable.
 - [ ] Preview framing matches the recorded video (16:9). The emulator only offers a 4:3 preview, so check this on a real device.
 - [ ] Clip appears in the system gallery album "TimestampCamera" and opens in other apps; share via Zalo/Messenger keeps the watermark.
+
+## Video checklist (iOS, on a Mac and a real iPhone)
+
+The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written without a compiler. Expect to fix compile errors first.
+
+- [ ] Add `PERMISSION_MICROPHONE=1` to the Podfile (see step 2 above); `NSMicrophoneUsageDescription` is already in Info.plist and both `InfoPlist.strings`.
+- [ ] Switching Photo/Video keeps the preview running; switching back restores max-resolution stills (check photo dimensions).
+- [ ] Record 10 s back and front camera; the clip plays with the clock advancing each second, upright (no sideways video).
+- [ ] The watermark text animates once per second (CATextLayer `string` keyframes). If it does not change, replace with a per-second CALayer `contents` of small bitmaps.
+- [ ] Watermark position/size matches photos (bottom-left by default); the export is not mirrored/flipped (Core Animation tool uses a bottom-left origin).
+- [ ] Deny the microphone: video is recorded without sound.
+- [ ] Very short tap-tap: friendly "too short" message.
+- [ ] Clip lands in the Photos album "TimestampCamera"; shares via Zalo/Messenger with the watermark.

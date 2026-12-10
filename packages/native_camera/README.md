@@ -61,4 +61,4 @@ final out = await camera.applyVideoWatermark(VideoWatermarkRequest(
 await camera.videoThumbnail(out.path, thumbPath);
 ```
 
-`setMode(CaptureMode.photo)` returns to the max-resolution still configuration. iOS does not implement these methods yet.
+`setMode(CaptureMode.photo)` returns to the max-resolution still configuration. Implemented on Android (CameraX + Media3) and iOS (AVFoundation; written but not yet compiled).

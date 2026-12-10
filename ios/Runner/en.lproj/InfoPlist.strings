@@ -2,3 +2,4 @@
 "NSLocationWhenInUseUsageDescription" = "Location is stamped on your photos (coordinates and address). It never leaves your phone.";
 "NSPhotoLibraryAddUsageDescription" = "Photos are saved to the TimestampCamera album in your library.";
 "NSPhotoLibraryUsageDescription" = "Allows saving photos to the TimestampCamera album.";
+"NSMicrophoneUsageDescription" = "The microphone records sound in your videos.";
