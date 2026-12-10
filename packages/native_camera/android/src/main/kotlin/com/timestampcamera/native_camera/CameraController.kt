@@ -7,7 +7,10 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.os.Handler
 import android.os.Looper
-import android.view.OrientationEventListener
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.view.Surface
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
@@ -44,7 +47,10 @@ import androidx.lifecycle.LifecycleOwner
 import io.flutter.view.TextureRegistry
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Owns the CameraX session: preview texture, still capture at maximum
@@ -88,19 +94,65 @@ class CameraController(
         val mode: String = "photo",
     )
 
-    private val orientationListener = object : OrientationEventListener(context) {
-        override fun onOrientationChanged(orientation: Int) {
-            if (orientation == ORIENTATION_UNKNOWN) return
-            val rotation = when (orientation) {
-                in 45..134 -> Surface.ROTATION_270
-                in 135..224 -> Surface.ROTATION_180
-                in 225..314 -> Surface.ROTATION_90
+    /**
+     * Decides which way the saved photo/video is rotated.
+     *
+     * The stock OrientationEventListener flips between 0 and 180 degrees when
+     * the phone is held nearly flat (e.g. shooting a document on a table), so
+     * photos came out randomly upside down. This tracker reads gravity itself:
+     *  - it ignores readings while the phone is within ~40 degrees of flat;
+     *  - it only leaves the current orientation once the phone is clearly
+     *    (within 30 degrees) at another one, so there is hysteresis.
+     * It starts upright (portrait), matching the locked-portrait UI.
+     */
+    private val orientationListener = object : SensorEventListener {
+        private val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        private var degrees = 0 // current device orientation: 0, 90, 180 or 270
+
+        fun enable() {
+            degrees = 0
+            apply()
+            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+        }
+
+        fun disable() = sensors.unregisterListener(this)
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+        override fun onSensorChanged(e: SensorEvent) {
+            val x = e.values[0]
+            val y = e.values[1]
+            val z = e.values[2]
+            val g = sqrt(x * x + y * y + z * z)
+            if (g < 1f) return
+            // sin(40 deg) ~ 0.64: below this the phone is too flat to tell.
+            if (sqrt(x * x + y * y) / g < 0.64f) return
+            val angle = ((90.0 - Math.toDegrees(atan2(y.toDouble(), -x.toDouble()))) % 360.0 + 360.0) % 360.0
+            val nearest = (((angle + 45.0) / 90.0).toInt() % 4) * 90
+            val diff = abs(angle - nearest)
+            val distance = minOf(diff, 360.0 - diff)
+            if (nearest != degrees && distance <= 30.0) {
+                degrees = nearest
+                apply()
+            }
+        }
+
+        private fun apply() {
+            val rotation = when (degrees) {
+                90 -> Surface.ROTATION_270
+                180 -> Surface.ROTATION_180
+                270 -> Surface.ROTATION_90
                 else -> Surface.ROTATION_0
             }
             imageCapture?.targetRotation = rotation
             // A running recording keeps the rotation it started with.
             if (activeRecording == null) videoCapture?.targetRotation = rotation
         }
+
+        /** Re-applies the current rotation to freshly bound use cases. */
+        fun reapply() = apply()
     }
 
     // ---------------------------------------------------------------- lenses
@@ -310,6 +362,7 @@ class CameraController(
         videoCapture = video
         currentLensId = Camera2CameraInfo.from(cam.cameraInfo).cameraId
         applyFlash(flashMode)
+        orientationListener.reapply()
         cam.cameraInfo.zoomState.observe(owner) { publishState() }
         publishState()
     }
