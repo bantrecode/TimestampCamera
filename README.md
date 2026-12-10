@@ -19,7 +19,7 @@ Mọi phiên bản: <https://github.com/bantrecode/TimestampCamera/releases>
 - Chụp ảnh độ phân giải tối đa của cảm biến (CameraX / AVFoundation viết native), JPEG chất lượng cao.
 - **Quay video** có watermark chạy theo từng giây (Android hoàn chỉnh; iOS đã viết, chưa build).
 - Watermark: ngày giờ, múi giờ, tọa độ, địa chỉ, độ cao, la bàn, ghi chú, tên dự án, người chụp, logo. Chỉ chữ có bóng, không khung nền.
-- 5 template dựng sẵn, màn hình chỉnh watermark có xem trước trực tiếp.
+- 8 template dựng sẵn, màn hình chỉnh watermark có xem trước trực tiếp.
 - Chống mờ: chỉ báo giữ vững máy, chờ máy ổn định, chụp liên tiếp chọn khung nét nhất.
 - Xuất báo cáo PDF nhiều ảnh, mã băm SHA-256 của ảnh gốc, giờ NTP tùy chọn.
 - Camera trước và sau, zoom, lấy nét chạm, bù phơi sáng, flash, lưới.
