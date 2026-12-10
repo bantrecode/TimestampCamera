@@ -163,10 +163,20 @@
   "pdfFailed": "Không tạo được PDF",
   "pdfNoPhotos": "Hãy chọn ít nhất một ảnh (video sẽ bị bỏ qua)",
   "pdfPageOf": "Trang {page}/{total}",
-  "": { "placeholders": { "page": { "type": "int" }, "total": { "type": "int" } } },
+  "@pdfPageOf": { "placeholders": { "page": { "type": "int" }, "total": { "type": "int" } } },
   "pdfGeneratedAt": "Tạo lúc {time}",
-  "": { "placeholders": { "time": { "type": "String" } } },
+  "@pdfGeneratedAt": { "placeholders": { "time": { "type": "String" } } },
   "tplInspection": "Kiểm tra / QC",
   "tplRealEstate": "Bất động sản",
-  "tplSecurity": "Tuần tra / bảo vệ"
+  "tplSecurity": "Tuần tra / bảo vệ",
+  "versionLabel": "Phiên bản {version}",
+  "@versionLabel": { "placeholders": { "version": { "type": "String" } } },
+  "updateAvailable": "Có phiên bản mới {version}",
+  "@updateAvailable": { "placeholders": { "version": { "type": "String" } } },
+  "downloadUpdate": "Tải bản cập nhật",
+  "releaseNotes": "Có gì mới",
+  "upToDate": "Bạn đang dùng bản mới nhất",
+  "updateCheckFailed": "Không kiểm tra được (mất kết nối?)",
+  "checkForUpdates": "Kiểm tra cập nhật",
+  "updateCheckNote": "Chỉ kết nối GitHub khi bạn bấm nút. Không gửi thông tin nào về bạn."
 }

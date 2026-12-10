@@ -536,4 +536,33 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tplSecurity => 'Tuần tra / bảo vệ';
+
+  @override
+  String versionLabel(String version) {
+    return 'Phiên bản $version';
+  }
+
+  @override
+  String updateAvailable(String version) {
+    return 'Có phiên bản mới $version';
+  }
+
+  @override
+  String get downloadUpdate => 'Tải bản cập nhật';
+
+  @override
+  String get releaseNotes => 'Có gì mới';
+
+  @override
+  String get upToDate => 'Bạn đang dùng bản mới nhất';
+
+  @override
+  String get updateCheckFailed => 'Không kiểm tra được (mất kết nối?)';
+
+  @override
+  String get checkForUpdates => 'Kiểm tra cập nhật';
+
+  @override
+  String get updateCheckNote =>
+      'Chỉ kết nối GitHub khi bạn bấm nút. Không gửi thông tin nào về bạn.';
 }

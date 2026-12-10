@@ -30,3 +30,9 @@
 - **Templates**: added Inspection/QC, Real estate, Patrol/security (8 total).
 - **Mini-map: not done.** A map needs tiles from the network (or large offline tile packs), which conflicts with the offline-only rule. Revisit with an offline vector map if wanted.
 - **Home-screen widget / lock-screen launch: not done** (needs native widget code per platform; not testable here for iOS).
+
+## Update check
+
+- About screen has a "Check for updates" button: one GET to the GitHub Releases API, only when tapped (no background or automatic check, no identifiers sent). If a newer tag exists it opens the APK / release page in the browser; the user installs it manually (no in-app silent install, which Android forbids for sideloaded apps without extra permissions).
+- Release manifest was missing `INTERNET` (only debug had it); added, also needed for NTP.
+- Auto-update is only possible via a store (Play / App Store) or a self-update installer needing `REQUEST_INSTALL_PACKAGES`; not done.

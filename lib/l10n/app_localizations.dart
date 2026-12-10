@@ -1099,6 +1099,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Patrol / security'**
   String get tplSecurity;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version} available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @downloadUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update'**
+  String get downloadUpdate;
+
+  /// No description provided for @releaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get releaseNotes;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version'**
+  String get upToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check (no connection?)'**
+  String get updateCheckFailed;
+
+  /// No description provided for @checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdates;
+
+  /// No description provided for @updateCheckNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only contacts GitHub when you tap the button. Nothing is sent about you.'**
+  String get updateCheckNote;
 }
 
 class _AppLocalizationsDelegate

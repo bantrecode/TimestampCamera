@@ -172,5 +172,15 @@
   "@pdfGeneratedAt": { "placeholders": { "time": { "type": "String" } } },
   "tplInspection": "Inspection / QC",
   "tplRealEstate": "Real estate",
-  "tplSecurity": "Patrol / security"
+  "tplSecurity": "Patrol / security",
+  "versionLabel": "Version {version}",
+  "@versionLabel": { "placeholders": { "version": { "type": "String" } } },
+  "updateAvailable": "New version {version} available",
+  "@updateAvailable": { "placeholders": { "version": { "type": "String" } } },
+  "downloadUpdate": "Download update",
+  "releaseNotes": "What is new",
+  "upToDate": "You have the latest version",
+  "updateCheckFailed": "Could not check (no connection?)",
+  "checkForUpdates": "Check for updates",
+  "updateCheckNote": "Only contacts GitHub when you tap the button. Nothing is sent about you."
 }

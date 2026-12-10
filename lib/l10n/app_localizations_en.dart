@@ -537,4 +537,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplSecurity => 'Patrol / security';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String updateAvailable(String version) {
+    return 'New version $version available';
+  }
+
+  @override
+  String get downloadUpdate => 'Download update';
+
+  @override
+  String get releaseNotes => 'What is new';
+
+  @override
+  String get upToDate => 'You have the latest version';
+
+  @override
+  String get updateCheckFailed => 'Could not check (no connection?)';
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get updateCheckNote =>
+      'Only contacts GitHub when you tap the button. Nothing is sent about you.';
 }
