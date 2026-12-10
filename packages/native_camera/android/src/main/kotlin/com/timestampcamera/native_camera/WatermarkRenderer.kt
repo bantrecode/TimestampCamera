@@ -136,7 +136,7 @@ object WatermarkRenderer {
             color = textColor
             typeface = Typeface.create(familyFor(font), if (bold) Typeface.BOLD else Typeface.NORMAL)
             alpha = (255 * opacity).toInt()
-            setShadowLayer(textSize * 0.08f, 0f, textSize * 0.04f, 0xCC000000.toInt())
+            setShadowLayer(textSize * 0.15f, 0f, textSize * 0.05f, 0xE6000000.toInt())
         }
         val fm = paint.fontMetrics
         val glyphH = fm.descent - fm.ascent
@@ -164,11 +164,7 @@ object WatermarkRenderer {
             else -> h - margin - blockH
         }
 
-        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = bgColor
-            alpha = ((bgColor ushr 24) * opacity).toInt()
-        }
-        canvas.drawRoundRect(RectF(left, top, left + blockW, top + blockH), pad * 0.5f, pad * 0.5f, bg)
+        // No background box: text is drawn directly on the photo with a shadow.
 
         var y = top + pad
         if (logo != null) {

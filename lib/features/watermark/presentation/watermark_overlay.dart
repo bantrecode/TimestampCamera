@@ -38,18 +38,14 @@ class WatermarkOverlay extends StatelessWidget {
         WatermarkPosition.bottomRight => Alignment.bottomRight,
         WatermarkPosition.bottomCenter => Alignment.bottomCenter,
       };
-      final bg = Color(config.backgroundColor);
+      // No background box: text sits directly on the photo, shadow keeps it readable.
       return IgnorePointer(
         child: Align(
           alignment: alignment,
           child: Padding(
             padding: EdgeInsets.all(margin),
-            child: Container(
+            child: Padding(
               padding: EdgeInsets.all(pad),
-              decoration: BoxDecoration(
-                color: bg.withValues(alpha: bg.a * config.opacity),
-                borderRadius: BorderRadius.circular(pad * 0.5),
-              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: cross,
@@ -69,7 +65,7 @@ class WatermarkOverlay extends StatelessWidget {
                         fontFamily: _family(config.font),
                         height: 1.15,
                         fontWeight: config.bold ? FontWeight.bold : FontWeight.normal,
-                        shadows: [Shadow(color: const Color(0xCC000000), blurRadius: size * 0.08, offset: Offset(0, size * 0.04))],
+                        shadows: [Shadow(color: const Color(0xCC000000), blurRadius: size * 0.15, offset: Offset(0, size * 0.05))],
                       ),
                     ),
                 ],

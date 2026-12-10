@@ -29,7 +29,6 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
   late final _author = TextEditingController(text: _c.authorName);
 
   static const _textColors = [0xFFFFFFFF, 0xFFFFEB3B, 0xFF000000, 0xFF80D8FF];
-  static const _bgColors = [0x99000000, 0xB31B3A57, 0x99FFFFFF, 0x00000000];
   static const _offsets = <int?>[null, -480, -300, 0, 60, 420, 480, 540];
 
   void _set(WatermarkConfig next) {
@@ -248,8 +247,6 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
           ),
           _title(l.textColor),
           _swatches(_textColors, _c.textColor, (v) => _set(_c.copyWith(textColor: v))),
-          _title(l.backgroundColor),
-          _swatches(_bgColors, _c.backgroundColor, (v) => _set(_c.copyWith(backgroundColor: v))),
         ],
       ),
     );
