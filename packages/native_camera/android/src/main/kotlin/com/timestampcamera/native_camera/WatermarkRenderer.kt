@@ -59,6 +59,11 @@ object WatermarkRenderer {
                 ExifInterface.ORIENTATION_ROTATE_90 -> toDisplay.postRotate(90f)
                 ExifInterface.ORIENTATION_ROTATE_180 -> toDisplay.postRotate(180f)
                 ExifInterface.ORIENTATION_ROTATE_270 -> toDisplay.postRotate(270f)
+                // Mirrored variants (front camera saved mirrored by CameraX).
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> toDisplay.postScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> toDisplay.postScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> { toDisplay.postRotate(90f); toDisplay.postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_TRANSVERSE -> { toDisplay.postRotate(-90f); toDisplay.postScale(-1f, 1f) }
                 else -> Unit
             }
             val bounds = RectF(0f, 0f, rawW, rawH)

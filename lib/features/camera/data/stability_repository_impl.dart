@@ -20,6 +20,7 @@ class StabilityRepositoryImpl implements StabilityRepository {
   StreamSubscription<GyroscopeEvent>? _gyroSub;
   StreamSubscription<UserAccelerometerEvent>? _accelSub;
   double _current = double.infinity;
+  DateTime _lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
 
   void _start() {
     const period = Duration(milliseconds: 20);
@@ -41,7 +42,12 @@ class StabilityRepositoryImpl implements StabilityRepository {
     // Need a reasonably full window before declaring anything.
     if (_samples.length < 3) return;
     _current = _samples.fold<double>(0, (a, s) => a + s.$2) / _samples.length;
-    _controller.add(_current);
+    // Publish at ~10 Hz at most; sensors run at ~50 Hz and the UI only needs
+    // a steady/unsteady signal.
+    if (now.difference(_lastEmit) >= const Duration(milliseconds: 100)) {
+      _lastEmit = now;
+      _controller.add(_current);
+    }
   }
 
   @override

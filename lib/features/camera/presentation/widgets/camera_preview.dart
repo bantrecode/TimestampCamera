@@ -37,7 +37,7 @@ class CameraPreviewTexture extends StatelessWidget {
                 child: SizedBox(
                   width: status.previewWidth.toDouble(),
                   height: status.previewHeight.toDouble(),
-                  child: Texture(textureId: id),
+                  child: RepaintBoundary(child: Texture(textureId: id)),
                 ),
               ),
             ),

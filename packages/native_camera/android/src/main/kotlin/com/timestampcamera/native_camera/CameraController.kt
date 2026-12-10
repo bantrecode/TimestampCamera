@@ -200,6 +200,11 @@ class CameraController(
     private fun bind(p: ProcessCameraProvider) {
         val owner = lifecycleOwner ?: throw IllegalStateException("No activity attached")
         p.unbindAll()
+        // The new camera has its own size/rotation/mirroring. Forget the old
+        // preview size so Dart hides the texture until the new surface request
+        // arrives, instead of showing the old frame with the new rotation.
+        previewW = 0
+        previewH = 0
 
         // Highest resolution the device exposes for stills. 4:3 is where the
         // full-sensor size lives on practically every device.
@@ -388,7 +393,11 @@ class CameraController(
         val dir = (args["outputDir"] as String?)?.let { File(it) } ?: File(context.cacheDir, "captures")
         dir.mkdirs()
         val file = File(dir, "IMG_${System.currentTimeMillis()}.jpg")
-        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+        // Front camera: the preview is mirrored, so save the photo mirrored too
+        // (what you see is what you get).
+        val front = camera?.cameraInfo?.lensFacing == CameraSelector.LENS_FACING_FRONT
+        val metadata = ImageCapture.Metadata().apply { isReversedHorizontal = front }
+        val options = ImageCapture.OutputFileOptions.Builder(file).setMetadata(metadata).build()
         ic.takePicture(options, main, object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                 onDone(runCatching { describeFile(file) })

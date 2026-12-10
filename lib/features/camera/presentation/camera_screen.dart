@@ -103,8 +103,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
   Widget _buildReady(BuildContext context, AppLocalizations l, CameraUiState ui, CameraViewModel vm) {
     final settings = ref.watch(settingsProvider);
     final latest = ref.watch(photosProvider).value?.firstOrNull;
-    final motion = ref.watch(motionStreamProvider).value;
-    final steady = motion == null || motion < QualityThresholds.steadyMotion;
     final loc = ref.watch(locationStreamProvider).value;
     final aspect = CameraPreviewTexture.aspectOf(ui.status);
     final padding = MediaQuery.paddingOf(context);
@@ -213,11 +211,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
           left: 0,
           right: 0,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            StatusPill(
-              icon: steady ? Icons.check_circle : Icons.vibration,
-              text: steady ? l.steady : l.holdSteady,
-              color: steady ? Colors.greenAccent : Colors.amber,
-            ),
+            const _SteadyPill(),
             const SizedBox(width: 8),
             _gpsPill(l, loc),
           ]),
@@ -276,6 +270,26 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
   }
 }
 
+/// Rebuilds only when the steady/unsteady boolean flips, not on every
+/// sensor sample, so the preview screen is not repainted at sensor rate.
+class _SteadyPill extends ConsumerWidget {
+  const _SteadyPill();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final steady = ref.watch(motionStreamProvider.select((m) {
+      final v = m.value;
+      return v == null || v < QualityThresholds.steadyMotion;
+    }));
+    return StatusPill(
+      icon: steady ? Icons.check_circle : Icons.vibration,
+      text: steady ? l.steady : l.holdSteady,
+      color: steady ? Colors.greenAccent : Colors.amber,
+    );
+  }
+}
+
 class _GalleryThumb extends StatelessWidget {
   const _GalleryThumb({required this.latestPath, required this.label, required this.onTap});
   final String? latestPath;
@@ -312,7 +326,8 @@ class _LiveWatermark extends ConsumerWidget {
     final config = ref.watch(watermarkProvider);
     final now = ref.watch(_clockProvider).value ?? DateTime.now();
     final loc = ref.watch(locationStreamProvider).value;
-    final heading = ref.watch(headingStreamProvider).value;
+    // Whole degrees only: avoids rebuilding the overlay on every compass tick.
+    final heading = ref.watch(headingStreamProvider.select((h) => h.value?.roundToDouble()));
     final address = ref.watch(_addressProvider(loc?.info));
     final lines = BuildWatermarkLines.build(
       config,
