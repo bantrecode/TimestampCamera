@@ -22,7 +22,7 @@ jobs:
       - run: flutter gen-l10n
       - run: dart run build_runner build
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --exclude-tags golden # goldens are Windows-rendered; run locally
       - run: cd packages/native_camera && flutter pub get && flutter test
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
