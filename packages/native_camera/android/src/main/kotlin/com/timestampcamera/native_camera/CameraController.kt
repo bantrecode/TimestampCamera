@@ -298,9 +298,8 @@ class CameraController(
             .build()
 
         val videoMode = config.mode == "video"
-        // Video is 16:9, so the preview must match what will be recorded.
-        val previewRatio = if (videoMode) AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-        else AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+        // Video is recorded 4:3 too, so preview framing is identical in both modes.
+        val previewRatio = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         val previewUse = Preview.Builder()
             .setResolutionSelector(
                 ResolutionSelector.Builder()
@@ -348,12 +347,12 @@ class CameraController(
         val video = if (videoMode) buildVideoCapture() else null
         // Video: share one ViewPort between Preview and VideoCapture so the
         // recorded frame has exactly the field of view shown in the preview.
-        // ROTATION_0 is portrait on phones, so the 16:9 stream is 9:16 (width:height)
-        // here; 16:9 would crop the video to a squat landscape rectangle.
+        // ROTATION_0 is portrait on phones, so the ratio is width:height. Use 3:4,
+        // the same frame as photo mode, so the video screen looks identical.
         fun videoGroup(v: VideoCapture<Recorder>) = androidx.camera.core.UseCaseGroup.Builder()
             .setViewPort(
                 androidx.camera.core.ViewPort.Builder(
-                    android.util.Rational(9, 16), Surface.ROTATION_0
+                    android.util.Rational(3, 4), Surface.ROTATION_0
                 ).setScaleType(androidx.camera.core.ViewPort.FILL_CENTER).build()
             )
             .addUseCase(previewUse)
@@ -386,7 +385,11 @@ class CameraController(
             listOf(Quality.FHD, Quality.HD, Quality.SD),
             FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
         )
-        val recorder = Recorder.Builder().setQualitySelector(selector).build()
+        // 4:3 like photo mode, so the video screen frames exactly the same.
+        val recorder = Recorder.Builder()
+            .setQualitySelector(selector)
+            .setAspectRatio(AspectRatio.RATIO_4_3)
+            .build()
         return VideoCapture.Builder(recorder)
             // Front camera video matches the mirrored preview.
             .setMirrorMode(androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
