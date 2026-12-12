@@ -346,12 +346,14 @@ class CameraController(
         // Photo mode never binds VideoCapture, so still-capture resolution is not
         // limited by the camera's recording stream combinations.
         val video = if (videoMode) buildVideoCapture() else null
-        // Video: share one 16:9 ViewPort between Preview and VideoCapture so the
+        // Video: share one ViewPort between Preview and VideoCapture so the
         // recorded frame has exactly the field of view shown in the preview.
+        // ROTATION_0 is portrait on phones, so the 16:9 stream is 9:16 (width:height)
+        // here; 16:9 would crop the video to a squat landscape rectangle.
         fun videoGroup(v: VideoCapture<Recorder>) = androidx.camera.core.UseCaseGroup.Builder()
             .setViewPort(
                 androidx.camera.core.ViewPort.Builder(
-                    android.util.Rational(16, 9), Surface.ROTATION_0
+                    android.util.Rational(9, 16), Surface.ROTATION_0
                 ).setScaleType(androidx.camera.core.ViewPort.FILL_CENTER).build()
             )
             .addUseCase(previewUse)
