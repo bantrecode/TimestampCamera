@@ -8,6 +8,10 @@ enum WatermarkPosition { topLeft, topRight, bottomLeft, bottomRight, bottomCente
 
 enum WatermarkAlign { left, center, right }
 
+/// Where the logo goes. [withText] keeps it above the text block; [tiled]
+/// repeats it diagonally across the whole photo (anti-copy "faint" mark).
+enum LogoPlacement { withText, topLeft, topRight, bottomLeft, bottomRight, center, tiled }
+
 /// User-editable watermark settings, persisted as JSON.
 class WatermarkConfig {
   const WatermarkConfig({
@@ -32,6 +36,9 @@ class WatermarkConfig {
     this.logoPath = '',
     this.font = WatermarkFont.sans,
     this.marginScale = 1.0,
+    this.logoPlacement = LogoPlacement.withText,
+    this.logoSize = 0.12,
+    this.logoOpacity = 1.0,
   });
 
   factory WatermarkConfig.fromJson(Map<String, dynamic> json) {
@@ -69,6 +76,9 @@ class WatermarkConfig {
       logoPath: (json['logoPath'] as String?) ?? '',
       font: enumOf(WatermarkFont.values, json['font'], d.font),
       marginScale: ((json['marginScale'] as num?)?.toDouble() ?? d.marginScale).clamp(0.0, 4.0),
+      logoPlacement: enumOf(LogoPlacement.values, json['logoPlacement'], d.logoPlacement),
+      logoSize: ((json['logoSize'] as num?)?.toDouble() ?? d.logoSize).clamp(0.03, 0.8),
+      logoOpacity: ((json['logoOpacity'] as num?)?.toDouble() ?? d.logoOpacity).clamp(0.02, 1.0),
     );
   }
 
@@ -101,6 +111,12 @@ class WatermarkConfig {
   /// Multiplier for the distance between the block and the photo edge.
   final double marginScale;
 
+  final LogoPlacement logoPlacement;
+
+  /// Logo width as a fraction of image width (not used for [LogoPlacement.withText]).
+  final double logoSize;
+  final double logoOpacity;
+
   WatermarkConfig copyWith({
     String? templateId,
     List<WatermarkField>? fields,
@@ -119,6 +135,9 @@ class WatermarkConfig {
     String? logoPath,
     WatermarkFont? font,
     double? marginScale,
+    LogoPlacement? logoPlacement,
+    double? logoSize,
+    double? logoOpacity,
     bool clearUtcOffset = false,
   }) =>
       WatermarkConfig(
@@ -139,6 +158,9 @@ class WatermarkConfig {
         logoPath: logoPath ?? this.logoPath,
         font: font ?? this.font,
         marginScale: marginScale ?? this.marginScale,
+        logoPlacement: logoPlacement ?? this.logoPlacement,
+        logoSize: logoSize ?? this.logoSize,
+        logoOpacity: logoOpacity ?? this.logoOpacity,
       );
 
   Map<String, dynamic> toJson() => {
@@ -159,6 +181,9 @@ class WatermarkConfig {
         'logoPath': logoPath,
         'font': font.name,
         'marginScale': marginScale,
+        'logoPlacement': logoPlacement.name,
+        'logoSize': logoSize,
+        'logoOpacity': logoOpacity,
       };
 
   @override

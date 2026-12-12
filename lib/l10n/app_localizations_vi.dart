@@ -488,6 +488,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get logoWithText => 'Cùng khối chữ';
+
+  @override
+  String get logoTopLeft => 'Góc trên trái';
+
+  @override
+  String get logoTopRight => 'Góc trên phải';
+
+  @override
+  String get logoBottomLeft => 'Góc dưới trái';
+
+  @override
+  String get logoBottomRight => 'Góc dưới phải';
+
+  @override
+  String get logoCenter => 'Giữa ảnh (mờ chìm)';
+
+  @override
+  String get logoTiled => 'Lặp chéo (chống chép)';
+
+  @override
+  String get logoSize => 'Kích thước logo';
+
+  @override
+  String get logoOpacity => 'Độ mờ logo';
+
+  @override
   String get sizeLabel => 'Kích thước';
 
   @override

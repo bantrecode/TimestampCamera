@@ -51,6 +51,9 @@ void main() {
       final c = WatermarkConfig.fromJson(const WatermarkConfig(font: WatermarkFont.mono, marginScale: 2).toJson());
       expect(c.font, WatermarkFont.mono);
       expect(c.marginScale, 2);
+      final lg = WatermarkConfig.fromJson(const WatermarkConfig(logoPlacement: LogoPlacement.tiled, logoSize: 0.2, logoOpacity: 0.3).toJson());
+      expect((lg.logoPlacement, lg.logoSize, lg.logoOpacity), (LogoPlacement.tiled, 0.2, 0.3));
+      expect(WatermarkConfig.fromJson({'logoPlacement': 'nope', 'logoSize': 9}).logoSize, 0.8);
       expect(WatermarkConfig.fromJson({'marginScale': 99, 'font': 'nope'}).marginScale, 4);
       expect(WatermarkConfig.fromJson({'font': 'nope'}).font, WatermarkFont.sans);
     });

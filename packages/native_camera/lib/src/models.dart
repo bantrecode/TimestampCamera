@@ -150,6 +150,9 @@ class VideoWatermarkRequest {
     this.logoPath,
     this.font = 'sans',
     this.marginScale = 1.0,
+    this.logoPlacement = 'withText',
+    this.logoSize = 0.12,
+    this.logoOpacity = 1.0,
   });
 
   final String inputPath;
@@ -169,6 +172,13 @@ class VideoWatermarkRequest {
   final String font;
   final double marginScale;
 
+  /// withText, topLeft, topRight, bottomLeft, bottomRight, center or tiled.
+  final String logoPlacement;
+
+  /// Logo width as a fraction of image width (ignored for withText).
+  final double logoSize;
+  final double logoOpacity;
+
   Map<String, Object?> toMap() => {
         'inputPath': inputPath,
         'outputPath': outputPath,
@@ -183,6 +193,9 @@ class VideoWatermarkRequest {
         'logoPath': logoPath,
         'font': font,
         'marginScale': marginScale,
+        'logoPlacement': logoPlacement,
+        'logoSize': logoSize,
+        'logoOpacity': logoOpacity,
       };
 }
 
@@ -272,6 +285,9 @@ class WatermarkRequest {
     this.logoPath,
     this.font = 'sans',
     this.marginScale = 1.0,
+    this.logoPlacement = 'withText',
+    this.logoSize = 0.12,
+    this.logoOpacity = 1.0,
   });
 
   final String inputPath;
@@ -302,6 +318,13 @@ class WatermarkRequest {
   final String font;
   final double marginScale;
 
+  /// withText, topLeft, topRight, bottomLeft, bottomRight, center or tiled.
+  final String logoPlacement;
+
+  /// Logo width as a fraction of image width (ignored for withText).
+  final double logoSize;
+  final double logoOpacity;
+
   Map<String, Object?> toMap() => {
         'inputPath': inputPath,
         'outputPath': outputPath,
@@ -321,6 +344,9 @@ class WatermarkRequest {
         'logoPath': logoPath,
         'font': font,
         'marginScale': marginScale,
+        'logoPlacement': logoPlacement,
+        'logoSize': logoSize,
+        'logoOpacity': logoOpacity,
       };
 }
 

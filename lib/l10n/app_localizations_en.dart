@@ -489,6 +489,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get logoWithText => 'With text';
+
+  @override
+  String get logoTopLeft => 'Top left';
+
+  @override
+  String get logoTopRight => 'Top right';
+
+  @override
+  String get logoBottomLeft => 'Bottom left';
+
+  @override
+  String get logoBottomRight => 'Bottom right';
+
+  @override
+  String get logoCenter => 'Centre (faint)';
+
+  @override
+  String get logoTiled => 'Tiled (anti-copy)';
+
+  @override
+  String get logoSize => 'Logo size';
+
+  @override
+  String get logoOpacity => 'Logo opacity';
+
+  @override
   String get sizeLabel => 'Size';
 
   @override

@@ -85,6 +85,9 @@ class RecordVideo {
         logoPath: watermark.logoPath.isEmpty ? null : watermark.logoPath,
         font: watermark.font.name,
         marginScale: watermark.marginScale,
+        logoPlacement: watermark.logoPlacement.name,
+        logoSize: watermark.logoSize,
+        logoOpacity: watermark.logoOpacity,
       ));
       final out = stamped.valueOrNull;
       if (out == null) {

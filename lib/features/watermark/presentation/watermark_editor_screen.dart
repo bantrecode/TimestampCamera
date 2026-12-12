@@ -54,6 +54,16 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
     _set(_c.copyWith(logoPath: dest));
   }
 
+  String _logoPlacementName(AppLocalizations l, LogoPlacement p) => switch (p) {
+        LogoPlacement.withText => l.logoWithText,
+        LogoPlacement.topLeft => l.logoTopLeft,
+        LogoPlacement.topRight => l.logoTopRight,
+        LogoPlacement.bottomLeft => l.logoBottomLeft,
+        LogoPlacement.bottomRight => l.logoBottomRight,
+        LogoPlacement.center => l.logoCenter,
+        LogoPlacement.tiled => l.logoTiled,
+      };
+
   String _fieldName(AppLocalizations l, WatermarkField f) => switch (f) {
         WatermarkField.dateTime => l.fieldDateTime,
         WatermarkField.timezone => l.fieldTimezone,
@@ -178,6 +188,32 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
               if (_c.logoPath.isNotEmpty) TextButton(onPressed: () => _set(_c.copyWith(logoPath: '')), child: Text(l.removeLogo)),
             ]),
           ),
+          if (_c.logoPath.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(spacing: 8, children: [
+                for (final lp in LogoPlacement.values)
+                  ChoiceChip(
+                    label: Text(_logoPlacementName(l, lp)),
+                    selected: _c.logoPlacement == lp,
+                    onSelected: (_) => _set(switch (lp) {
+                      // "Faint" modes start semi-transparent so they do not hide the photo.
+                      LogoPlacement.center || LogoPlacement.tiled => _c.copyWith(
+                          logoPlacement: lp,
+                          logoOpacity: _c.logoOpacity > 0.5 ? 0.25 : _c.logoOpacity,
+                          logoSize: lp == LogoPlacement.center ? 0.4 : 0.15),
+                      _ => _c.copyWith(logoPlacement: lp, logoOpacity: 1.0, logoSize: 0.12),
+                    }),
+                  ),
+              ]),
+            ),
+            if (_c.logoPlacement != LogoPlacement.withText) ...[
+              _title(l.logoSize),
+              Slider(min: 0.05, max: 0.8, value: _c.logoSize.clamp(0.05, 0.8), onChanged: (v) => _set(_c.copyWith(logoSize: v))),
+            ],
+            _title(l.logoOpacity),
+            Slider(min: 0.05, max: 1, value: _c.logoOpacity.clamp(0.05, 1.0), onChanged: (v) => _set(_c.copyWith(logoOpacity: v))),
+          ],
           _title(l.dateFormat),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

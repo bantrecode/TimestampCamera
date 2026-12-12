@@ -91,6 +91,9 @@ class CameraRepositoryImpl implements CameraRepository {
           logoPath: r.logoPath,
           font: r.font,
           marginScale: r.marginScale,
+          logoPlacement: r.logoPlacement,
+          logoSize: r.logoSize,
+          logoOpacity: r.logoOpacity,
         ));
         return CapturedFrame(path: out.path, width: out.width, height: out.height, sizeBytes: out.fileSizeBytes);
       }, code: FailureCode.watermarkFailed);
@@ -132,6 +135,9 @@ class CameraRepositoryImpl implements CameraRepository {
           logoPath: r.logoPath,
           font: r.font,
           marginScale: r.marginScale,
+          logoPlacement: r.logoPlacement,
+          logoSize: r.logoSize,
+          logoOpacity: r.logoOpacity,
         ));
         return _clip(out);
       }, code: FailureCode.watermarkFailed);

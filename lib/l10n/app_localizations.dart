@@ -1010,6 +1010,60 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @logoWithText.
+  ///
+  /// In en, this message translates to:
+  /// **'With text'**
+  String get logoWithText;
+
+  /// No description provided for @logoTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Top left'**
+  String get logoTopLeft;
+
+  /// No description provided for @logoTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Top right'**
+  String get logoTopRight;
+
+  /// No description provided for @logoBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom left'**
+  String get logoBottomLeft;
+
+  /// No description provided for @logoBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom right'**
+  String get logoBottomRight;
+
+  /// No description provided for @logoCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre (faint)'**
+  String get logoCenter;
+
+  /// No description provided for @logoTiled.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiled (anti-copy)'**
+  String get logoTiled;
+
+  /// No description provided for @logoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo size'**
+  String get logoSize;
+
+  /// No description provided for @logoOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo opacity'**
+  String get logoOpacity;
+
   /// No description provided for @sizeLabel.
   ///
   /// In en, this message translates to:

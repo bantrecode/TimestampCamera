@@ -70,6 +70,9 @@ class StampRequest {
     this.logoPath,
     this.font = 'sans',
     this.marginScale = 1.0,
+    this.logoPlacement = 'withText',
+    this.logoSize = 0.12,
+    this.logoOpacity = 1.0,
   });
 
   final String inputPath;
@@ -89,6 +92,9 @@ class StampRequest {
   final String? logoPath;
   final String font;
   final double marginScale;
+  final String logoPlacement;
+  final double logoSize;
+  final double logoOpacity;
 }
 
 /// What the shutter does: take a still or record a video.
@@ -119,6 +125,9 @@ class VideoStampRequest {
     this.logoPath,
     this.font = 'sans',
     this.marginScale = 1.0,
+    this.logoPlacement = 'withText',
+    this.logoSize = 0.12,
+    this.logoOpacity = 1.0,
   });
 
   final String inputPath;
@@ -135,4 +144,7 @@ class VideoStampRequest {
   final String? logoPath;
   final String font;
   final double marginScale;
+  final String logoPlacement;
+  final double logoSize;
+  final double logoOpacity;
 }

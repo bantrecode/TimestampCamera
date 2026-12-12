@@ -35,6 +35,9 @@ class ApplyWatermark {
       logoPath: config.logoPath.isEmpty ? null : config.logoPath,
       font: config.font.name,
       marginScale: config.marginScale,
+      logoPlacement: config.logoPlacement.name,
+      logoSize: config.logoSize,
+      logoOpacity: config.logoOpacity,
     ));
   }
 }

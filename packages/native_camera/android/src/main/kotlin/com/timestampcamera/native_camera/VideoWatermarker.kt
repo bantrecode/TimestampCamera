@@ -66,7 +66,8 @@ object VideoWatermarker {
         val bold = args["bold"] as Boolean
         val font = (args["font"] as String?) ?: "sans"
         val marginScale = ((args["marginScale"] as Number?)?.toFloat() ?: 1f).coerceIn(0f, 4f)
-        val logo = (args["logoPath"] as String?)?.let { WatermarkRenderer.loadLogo(it, frameW * fontScale * 4) }
+        val style = LogoStyle.from(args)
+        val logo = (args["logoPath"] as String?)?.let { WatermarkRenderer.loadLogo(it, style.targetHeight(frameW.toFloat(), fontScale)) }
 
         val overlay = object : BitmapOverlay() {
             private var index = -1
@@ -79,7 +80,7 @@ object VideoWatermarker {
                 val bmp = Bitmap.createBitmap(frameW, frameH, Bitmap.Config.ARGB_8888)
                 WatermarkRenderer.drawBlock(
                     Canvas(bmp), frameW.toFloat(), frameH.toFloat(), perSecond[i],
-                    fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale,
+                    fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale, style,
                 )
                 index = i
                 bitmap = bmp

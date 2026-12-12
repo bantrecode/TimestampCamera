@@ -22,6 +22,21 @@ import java.util.Locale
  * by transforming the canvas rather than rotating the pixels, so no second
  * full-size bitmap is ever allocated.
  */
+/** How the logo is placed: withText, topLeft, topRight, bottomLeft, bottomRight, center or tiled. */
+data class LogoStyle(val placement: String = "withText", val size: Float = 0.12f, val opacity: Float = 1f) {
+    /** Pixel height to decode the logo at (a little above what is drawn). */
+    fun targetHeight(w: Float, fontScale: Float): Float =
+        if (placement == "withText") w * fontScale * 4 else w * size * 1.5f
+
+    companion object {
+        fun from(args: Map<*, *>) = LogoStyle(
+            placement = (args["logoPlacement"] as String?) ?: "withText",
+            size = ((args["logoSize"] as Number?)?.toFloat() ?: 0.12f).coerceIn(0.03f, 0.8f),
+            opacity = ((args["logoOpacity"] as Number?)?.toFloat() ?: 1f).coerceIn(0.02f, 1f),
+        )
+    }
+}
+
 object WatermarkRenderer {
 
     fun render(args: Map<*, *>): Map<String, Any?> {
@@ -41,6 +56,7 @@ object WatermarkRenderer {
         val font = (args["font"] as String?) ?: "sans"
         val marginScale = ((args["marginScale"] as Number?)?.toFloat() ?: 1f).coerceIn(0f, 4f)
         val quality = (args["jpegQuality"] as Number).toInt().coerceIn(1, 100)
+        val style = LogoStyle.from(args)
 
         val srcExif = ExifInterface(input.absolutePath)
         val orientation = srcExif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
@@ -77,9 +93,9 @@ object WatermarkRenderer {
             val canvas = Canvas(bitmap)
             canvas.save()
             canvas.concat(toRaw)
-            val logo = (args["logoPath"] as String?)?.let { loadLogo(it, dispW * fontScale * 4) }
+            val logo = (args["logoPath"] as String?)?.let { loadLogo(it, style.targetHeight(dispW, fontScale)) }
             try {
-                if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale)
+                if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale, style)
             } finally {
                 logo?.recycle()
             }
@@ -129,7 +145,11 @@ object WatermarkRenderer {
         logo: Bitmap?,
         font: String,
         marginScale: Float,
+        style: LogoStyle = LogoStyle(),
     ) {
+        // Logo drawn on its own (corner / centre / tiled) instead of inside the text block.
+        val inline = style.placement == "withText"
+        val blockLogo = if (inline) logo else null
         val textSize = w * fontScale
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.textSize = textSize
@@ -145,9 +165,9 @@ object WatermarkRenderer {
         val margin = w * 0.025f * marginScale
 
         // Logo is two text lines tall, keeping its aspect ratio.
-        val logoH = if (logo != null) glyphH * 2.2f else 0f
-        val logoW = if (logo != null) logoH * logo.width / logo.height else 0f
-        val gap = if (logo != null && lines.isNotEmpty()) pad * 0.5f else 0f
+        val logoH = if (blockLogo != null) glyphH * 2.2f else 0f
+        val logoW = if (blockLogo != null) logoH * blockLogo.width / blockLogo.height else 0f
+        val gap = if (blockLogo != null && lines.isNotEmpty()) pad * 0.5f else 0f
 
         val maxLine = if (lines.isEmpty()) 0f else lines.maxOf { paint.measureText(it) }
         val blockW = maxOf(maxLine, logoW) + pad * 2
@@ -167,14 +187,14 @@ object WatermarkRenderer {
         // No background box: text is drawn directly on the photo with a shadow.
 
         var y = top + pad
-        if (logo != null) {
+        if (blockLogo != null) {
             val lx = when (align) {
                 "center" -> left + (blockW - logoW) / 2
                 "right" -> left + blockW - pad - logoW
                 else -> left + pad
             }
             val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * opacity).toInt() }
-            canvas.drawBitmap(logo, null, RectF(lx, y, lx + logoW, y + logoH), logoPaint)
+            canvas.drawBitmap(blockLogo, null, RectF(lx, y, lx + logoW, y + logoH), logoPaint)
             y += logoH + gap
         }
         var baseline = y - fm.ascent
@@ -188,6 +208,45 @@ object WatermarkRenderer {
             canvas.drawText(line, x, baseline, paint)
             baseline += lineH
         }
+        if (logo != null && !inline) drawStandaloneLogo(canvas, w, h, logo, style, margin)
+    }
+
+    /** Corner / centre watermark logo, or a diagonal repeating pattern ("tiled"). */
+    private fun drawStandaloneLogo(canvas: Canvas, w: Float, h: Float, logo: Bitmap, style: LogoStyle, margin: Float) {
+        val lw = w * style.size
+        val lh = lw * logo.height / logo.width
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * style.opacity).toInt() }
+        if (style.placement == "tiled") {
+            canvas.save()
+            canvas.rotate(-30f, w / 2, h / 2)
+            val stepX = lw * 2.4f
+            val stepY = lh * 2.8f
+            val reach = Math.hypot(w.toDouble(), h.toDouble()).toFloat()
+            var row = 0
+            var y = (h - reach) / 2
+            while (y < (h + reach) / 2) {
+                var x = (w - reach) / 2 + if (row % 2 == 0) 0f else stepX / 2
+                while (x < (w + reach) / 2) {
+                    canvas.drawBitmap(logo, null, RectF(x, y, x + lw, y + lh), paint)
+                    x += stepX
+                }
+                y += stepY
+                row++
+            }
+            canvas.restore()
+            return
+        }
+        val x = when (style.placement) {
+            "topRight", "bottomRight" -> w - margin - lw
+            "center" -> (w - lw) / 2
+            else -> margin
+        }
+        val y = when (style.placement) {
+            "topLeft", "topRight" -> margin
+            "center" -> (h - lh) / 2
+            else -> h - margin - lh
+        }
+        canvas.drawBitmap(logo, null, RectF(x, y, x + lw, y + lh), paint)
     }
 
 

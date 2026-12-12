@@ -463,6 +463,46 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         }
     }
 
+    /// Corner / centre logo, or a diagonal repeating pattern ("tiled"). Draws into the current UIKit context.
+    private func drawStandaloneLogo(_ logo: UIImage, in size: CGSize, placement: String, widthFraction: CGFloat, opacity: CGFloat, margin: CGFloat) {
+        let lw = size.width * widthFraction
+        let lh = lw * logo.size.height / max(logo.size.width, 1)
+        if placement == "tiled" {
+            guard let ctx = UIGraphicsGetCurrentContext() else { return }
+            ctx.saveGState()
+            ctx.translateBy(x: size.width / 2, y: size.height / 2)
+            ctx.rotate(by: -.pi / 6)
+            let reach = hypot(size.width, size.height)
+            let stepX = lw * 2.4, stepY = lh * 2.8
+            var row = 0
+            var y = -reach / 2
+            while y < reach / 2 {
+                var x = -reach / 2 + (row % 2 == 0 ? 0 : stepX / 2)
+                while x < reach / 2 {
+                    logo.draw(in: CGRect(x: x, y: y, width: lw, height: lh), blendMode: .normal, alpha: opacity)
+                    x += stepX
+                }
+                y += stepY
+                row += 1
+            }
+            ctx.restoreGState()
+            return
+        }
+        let x: CGFloat
+        switch placement {
+        case "topRight", "bottomRight": x = size.width - margin - lw
+        case "center": x = (size.width - lw) / 2
+        default: x = margin
+        }
+        let y: CGFloat
+        switch placement {
+        case "topLeft", "topRight": y = margin
+        case "center": y = (size.height - lh) / 2
+        default: y = size.height - margin - lh
+        }
+        logo.draw(in: CGRect(x: x, y: y, width: lw, height: lh), blendMode: .normal, alpha: opacity)
+    }
+
     private func watermarkFont(_ key: String, size: CGFloat, bold: Bool) -> UIFont {
         let names: [String: (String, String)] = [
             "serif": ("Georgia", "Georgia-Bold"),
@@ -499,6 +539,9 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         let bold = args["bold"] as? Bool ?? false
         let fontKey = args["font"] as? String ?? "sans"
         let marginScale = CGFloat(max(0, min(4, args["marginScale"] as? Double ?? 1)))
+        let logoPlacement = args["logoPlacement"] as? String ?? "withText"
+        let logoSize = CGFloat(max(0.03, min(0.8, args["logoSize"] as? Double ?? 0.12)))
+        let logoOpacity = CGFloat(max(0.02, min(1, args["logoOpacity"] as? Double ?? 1)))
         let quality = CGFloat(max(1, min(100, args["jpegQuality"] as? Int ?? 95))) / 100
 
         guard let image = UIImage(contentsOfFile: inputPath), let srcRef = CGImageSourceCreateWithURL(URL(fileURLWithPath: inputPath) as CFURL, nil) else {
@@ -524,9 +567,10 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             let margin = size.width * 0.025 * marginScale
             let lineH = font.lineHeight * 1.15
             let widths = lines.map { ($0 as NSString).size(withAttributes: attrs).width }
-            let logoH = logo == nil ? 0 : font.lineHeight * 2.2
-            let logoW = logo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
-            let gap: CGFloat = (logo != nil && !lines.isEmpty) ? pad * 0.5 : 0
+            let blockLogo = logoPlacement == "withText" ? logo : nil
+            let logoH = blockLogo == nil ? 0 : font.lineHeight * 2.2
+            let logoW = blockLogo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
+            let gap: CGFloat = (blockLogo != nil && !lines.isEmpty) ? pad * 0.5 : 0
             let blockW = max(widths.max() ?? 0, logoW) + pad * 2
             let textH = lines.isEmpty ? 0 : lineH * CGFloat(lines.count) - (lineH - font.lineHeight)
             let blockH = logoH + gap + textH + pad * 2
@@ -538,7 +582,7 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
             }
             let top: CGFloat = (position == "topLeft" || position == "topRight") ? margin : size.height - margin - blockH
             var y = top + pad
-            if let logo = logo {
+            if let logo = blockLogo {
                 let lx: CGFloat
                 switch align {
                 case "center": lx = left + (blockW - logoW) / 2
@@ -557,6 +601,9 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
                 }
                 (line as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: attrs)
                 y += lineH
+            }
+            if let logo = logo, logoPlacement != "withText" {
+                drawStandaloneLogo(logo, in: size, placement: logoPlacement, widthFraction: logoSize, opacity: logoOpacity, margin: margin)
             }
         }
         guard let cg = rendered.cgImage,
@@ -833,6 +880,9 @@ extension NativeCameraPlugin {
         let bold = args["bold"] as? Bool ?? false
         let fontKey = args["font"] as? String ?? "sans"
         let marginScale = CGFloat(max(0, min(4, args["marginScale"] as? Double ?? 1)))
+        let logoPlacement = args["logoPlacement"] as? String ?? "withText"
+        let logoSize = CGFloat(max(0.03, min(0.8, args["logoSize"] as? Double ?? 0.12)))
+        let logoOpacity = Float(max(0.02, min(1, args["logoOpacity"] as? Double ?? 1)))
         let fontSize = renderSize.width * fontScale
         let font = watermarkFont(fontKey, size: fontSize, bold: bold)
         let shadow = NSShadow()
@@ -868,9 +918,10 @@ extension NativeCameraPlugin {
 
         let pad = fontSize * 0.6
         let margin = renderSize.width * 0.025 * marginScale
-        let logoH = logo == nil ? 0 : font.lineHeight * 2.2
-        let logoW = logo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
-        let gap: CGFloat = (logo != nil && hasText) ? pad * 0.5 : 0
+        let blockLogo = logoPlacement == "withText" ? logo : nil
+        let logoH = blockLogo == nil ? 0 : font.lineHeight * 2.2
+        let logoW = blockLogo.map { logoH * $0.size.width / max($0.size.height, 1) } ?? 0
+        let gap: CGFloat = (blockLogo != nil && hasText) ? pad * 0.5 : 0
         let blockW = max(textW, logoW) + pad * 2
         let blockH = logoH + gap + textH + pad * 2
         let left: CGFloat
@@ -890,7 +941,7 @@ extension NativeCameraPlugin {
         parent.addSublayer(videoLayer)
 
         var y = top + pad
-        if let logo = logo, let cg = logo.cgImage {
+        if let logo = blockLogo, let cg = logo.cgImage {
             let lx: CGFloat
             switch align {
             case "center": lx = left + (blockW - logoW) / 2
@@ -904,6 +955,52 @@ extension NativeCameraPlugin {
             logoLayer.frame = CGRect(x: lx, y: caY(top: y, height: logoH), width: logoW, height: logoH)
             parent.addSublayer(logoLayer)
             y += logoH + gap
+        }
+        if let logo = logo, let cg = logo.cgImage, logoPlacement != "withText" {
+            let lw = renderSize.width * logoSize
+            let lh = lw * logo.size.height / max(logo.size.width, 1)
+            func addLogo(_ frame: CGRect, to layer: CALayer) {
+                let l = CALayer()
+                l.contents = cg
+                l.contentsGravity = .resizeAspect
+                l.opacity = logoOpacity
+                l.frame = frame
+                layer.addSublayer(l)
+            }
+            if logoPlacement == "tiled" {
+                // Rotated container holding a grid of logos (bottom-left origin).
+                let reach = hypot(renderSize.width, renderSize.height)
+                let tiles = CALayer()
+                tiles.frame = CGRect(x: (renderSize.width - reach) / 2, y: (renderSize.height - reach) / 2, width: reach, height: reach)
+                tiles.transform = CATransform3DMakeRotation(.pi / 6, 0, 0, 1)
+                let stepX = lw * 2.4, stepY = lh * 2.8
+                var row = 0
+                var ty: CGFloat = 0
+                while ty < reach {
+                    var tx: CGFloat = row % 2 == 0 ? 0 : stepX / 2
+                    while tx < reach {
+                        addLogo(CGRect(x: tx, y: ty, width: lw, height: lh), to: tiles)
+                        tx += stepX
+                    }
+                    ty += stepY
+                    row += 1
+                }
+                parent.addSublayer(tiles)
+            } else {
+                let sx: CGFloat
+                switch logoPlacement {
+                case "topRight", "bottomRight": sx = renderSize.width - margin - lw
+                case "center": sx = (renderSize.width - lw) / 2
+                default: sx = margin
+                }
+                let sTop: CGFloat
+                switch logoPlacement {
+                case "topLeft", "topRight": sTop = margin
+                case "center": sTop = (renderSize.height - lh) / 2
+                default: sTop = renderSize.height - margin - lh
+                }
+                addLogo(CGRect(x: sx, y: caY(top: sTop, height: lh), width: lw, height: lh), to: parent)
+            }
         }
         if hasText {
             let textLayer = CATextLayer()
