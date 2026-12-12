@@ -8,9 +8,9 @@
 
 ## Not verified yet
 
-- **No Android device or emulator was available when this was built.** The app compiles and the release APK builds, but the camera pipeline (preview, capture at full resolution, burst, watermark rendering, EXIF) has **never run on a device**. Treat everything in the manual checklist below as untested.
+- **Real devices:** nothing has run on a physical phone yet. Since v1.5.4 the Android app has been run on the `Pixel_API_34` emulator (virtual camera only); see "Emulator run" below for what that covers. Real-camera items stay unchecked.
 - **iOS has not been built or tested** (needs macOS + Xcode). The Swift plugin was written without a compiler.
-- No golden/image-comparison tests for the watermark yet (drawing happens natively; needs an instrumented test or a device).
+- Watermark golden tests exist (`test/watermark_golden_test.dart`, run locally; CI skips them as platform-dependent).
 
 ## Mac checklist (iOS)
 
@@ -26,11 +26,11 @@
 
 - [ ] Bright, low-light and backlit shots: sharp enough, watermark readable.
 - [ ] Main / ultra-wide / tele (0.5x/1x/2x buttons): correct camera, resolution (compare file size and dimensions in the photo screen to the sensor spec).
-- [ ] GPS on/off, airplane mode: no crash, watermark shows "No location" / coordinates only.
-- [ ] Deny then re-grant camera and location permissions.
-- [ ] Rotate phone portrait/landscape: photo orientation and watermark placement correct.
-- [ ] 50 consecutive shots: no memory growth or crash.
-- [ ] Saved photo opens in other apps with EXIF (time, GPS).
+- [x] (emulator) GPS on/off, airplane mode: no crash, watermark shows "No location" / coordinates only.
+- [x] (emulator) Deny then re-grant camera and location permissions.
+- [x] (emulator) Rotate phone portrait/landscape: photo orientation and watermark placement correct.
+- [x] (emulator) 50 consecutive shots: no memory growth or crash. Re-run on a real phone (12–50 MP).
+- [x] (emulator) Saved photo opens in other apps with EXIF (time, GPS).
 - [ ] Share via Zalo, Messenger, email: watermark intact.
 - [ ] 50MP photo watermark time < 3 s on a mid-range phone.
 - [ ] Tap-to-focus reticle lands where tapped (check rotation mapping in `CameraController.focusAt`).
@@ -90,3 +90,19 @@ The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written wit
 - [ ] Mini-map on a landscape and a portrait shot lands in the correct corner of the final photo.
 - [ ] iOS (not built here): mini-map in `drawStandaloneLogo` for photos.
 - [ ] Inventory PDF (Device Excel files → PDF icon): 20+ devices spans several pages with correct page numbers; photos, S/N, MAC, model visible; a row whose photo was deleted still renders; Vietnamese text displays correctly; share to Zalo/email opens.
+
+## Emulator run (AVD `Pixel_API_34`, virtual camera) — 2026-12-12
+
+Build: debug APK of the working tree after v1.5.4 (frame-ratio flip on landscape included). Camera input is the emulator's fixed virtual scene, so image *quality* is not assessed here.
+
+| Manual item | Result | Evidence / notes |
+|---|---|---|
+| GPS off, airplane mode | Pass | With the location service off the app keeps stamping the **last cached fix** (pill still `±5 m`, photo still has coordinates and address) — by design ("cache last location") but there is no "stale" indicator; consider adding one. With location permission revoked + airplane mode: pill "Không có vị trí", photo saved and stamped "Không có vị trí", no crash. |
+| Deny / re-grant permissions | Pass | Camera revoked → "Cần quyền camera…" screen with *Mở Cài đặt* / *Thử lại*; after re-grant the camera starts normally. Location revoked → app still shoots. |
+| Rotate portrait / landscape | Pass | `adb emu rotate`. 3:4: 1392×1856 portrait, 1856×1392 landscape, watermark upright. 16:9 held sideways: 1856×1044 (wide). 4:5 sideways: 1740×1392. Video 16:9 sideways: 1024×576. |
+| 50 consecutive shots | Pass | 50 new files in the album, no crash/ANR/OOM in logcat. `dumpsys meminfo`: Java heap 15.5 → 13.4 → 12.4 MB; native heap 39.6 → 58.1 (shot 25) → 42.9 MB (shot 50), i.e. memory returns, no growth trend. |
+| EXIF + opens in another app | Pass | Pulled `Pictures/TimestampCamera/TS_…_087.jpg`: Make/Model, `DateTimeOriginal`, GPS latitude/longitude (+ref), altitude, orientation present. Opens upright with the watermark in Google Photos; album "TimestampCamera" is listed there. |
+| Share keeps watermark | Partial | Android share sheet shows the stamped image. Zalo, Messenger and an email account are not available on the emulator — still to check on a phone. |
+| Bright / low / backlit | Not tested | Needs a real camera. |
+| Main / ultra-wide / tele | Not tested | Emulator exposes one back and one front camera. |
+| 50 MP < 3 s, preview ≥ 30 FPS | Not tested | Needs a real mid-range phone. |

@@ -21,7 +21,9 @@ class _DeviceLogDetailScreenState extends State<DeviceLogDetailScreen> {
 
   Future<void> _remove(int index) async {
     await _store.removeAt(widget.name, index);
-    setState(() => _entries = _store.load(widget.name));
+    setState(() {
+      _entries = _store.load(widget.name);
+    });
   }
 
   @override

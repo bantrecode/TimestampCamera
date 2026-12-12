@@ -132,7 +132,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     // Full frame for 3:4, otherwise the center crop that will be saved.
     // iOS records video 9:16 (1080p preset), so there even 3:4 is a crop.
     final fullIsPortraitVideo = Platform.isIOS && ui.mode == CaptureMode.video;
-    final cropAspect = settings.aspect == FrameAspect.r3x4 && !fullIsPortraitVideo ? null : settings.aspect.ratio;
+    // Android reports the region it really saves (wide ratios flip to tall when
+    // the phone is held sideways); other platforms use the chosen ratio.
+    final reported = ui.status.frameAspect;
+    final double? cropAspect = reported > 0
+        ? ((reported - fullAspect).abs() < 0.01 ? null : reported)
+        : (settings.aspect == FrameAspect.r3x4 && !fullIsPortraitVideo ? null : settings.aspect.ratio);
     final aspect = cropAspect ?? fullAspect;
     final padding = MediaQuery.paddingOf(context);
 

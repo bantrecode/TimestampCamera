@@ -142,7 +142,11 @@ class CameraController(
             }
         }
 
+        /** True while the phone is held sideways (90 or 270 degrees). */
+        val landscape: Boolean get() = degrees == 90 || degrees == 270
+
         private fun apply() {
+            onOrientationChanged()
             val rotation = when (degrees) {
                 90 -> Surface.ROTATION_270
                 180 -> Surface.ROTATION_180
@@ -156,6 +160,35 @@ class CameraController(
 
         /** Re-applies the current rotation to freshly bound use cases. */
         fun reapply() = apply()
+    }
+
+    /**
+     * Frame region (in the upright, portrait device frame) currently bound as
+     * the ViewPort. Wide ratios (16:9, 21:9) are flipped to tall while the phone
+     * is held sideways, so the saved photo is wide in the user's hand, not tall.
+     */
+    private var frameW = 3
+    private var frameH = 4
+    private var rebindPending = false
+
+    private fun wantedFrame(): Pair<Int, Int> {
+        val a = config.aspectW
+        val b = config.aspectH
+        return if (orientationListener.landscape) minOf(a, b) to maxOf(a, b) else a to b
+    }
+
+    /** Called on every orientation reading change; rebinds only if the region must flip. */
+    private fun onOrientationChanged() {
+        if (camera == null || rebindPending) return
+        if (wantedFrame() == (frameW to frameH)) return
+        rebindPending = true
+        // Debounce, and never touch a running recording: it keeps its start region.
+        handler.postDelayed({
+            rebindPending = false
+            if (camera != null && activeRecording == null && wantedFrame() != (frameW to frameH)) {
+                withProvider({ }) { p -> bind(p) }
+            }
+        }, 400)
     }
 
     // ---------------------------------------------------------------- lenses
@@ -352,11 +385,14 @@ class CameraController(
         // photo/video has exactly the framing the user picked (center crop).
         // ROTATION_0 is portrait on phones, so the ratio is width:height.
         // 3:4 photos keep the plain binding (full sensor frame, no crop).
-        val cropped = config.aspectW * 4 != config.aspectH * 3
+        val (fw, fh) = wantedFrame()
+        frameW = fw
+        frameH = fh
+        val cropped = fw * 4 != fh * 3
         fun group(vararg useCases: androidx.camera.core.UseCase) = androidx.camera.core.UseCaseGroup.Builder()
             .setViewPort(
                 androidx.camera.core.ViewPort.Builder(
-                    android.util.Rational(config.aspectW, config.aspectH), Surface.ROTATION_0
+                    android.util.Rational(fw, fh), Surface.ROTATION_0
                 ).setScaleType(androidx.camera.core.ViewPort.FILL_CENTER).build()
             )
             .apply { useCases.forEach { addUseCase(it) } }
@@ -503,6 +539,7 @@ class CameraController(
                 "previewWidth" to previewW,
                 "previewHeight" to previewH,
                 "rotationDegrees" to sensorRotation(),
+                "frameAspect" to frameW.toDouble() / frameH.toDouble(),
                 "mirrored" to front,
                 "minEv" to ev.exposureCompensationRange.lower * step,
                 "maxEv" to ev.exposureCompensationRange.upper * step,

@@ -213,6 +213,7 @@ class CameraState {
     this.previewWidth = 0,
     this.previewHeight = 0,
     this.rotationDegrees = 0,
+    this.frameAspect = 0,
     this.mirrored = false,
     this.minEv = 0,
     this.maxEv = 0,
@@ -231,6 +232,7 @@ class CameraState {
         previewWidth: (map['previewWidth'] as num?)?.toInt() ?? 0,
         previewHeight: (map['previewHeight'] as num?)?.toInt() ?? 0,
         rotationDegrees: (map['rotationDegrees'] as num?)?.toInt() ?? 0,
+        frameAspect: (map['frameAspect'] as num?)?.toDouble() ?? 0,
         mirrored: (map['mirrored'] as bool?) ?? false,
         minEv: (map['minEv'] as num?)?.toDouble() ?? 0,
         maxEv: (map['maxEv'] as num?)?.toDouble() ?? 0,
@@ -250,6 +252,10 @@ class CameraState {
 
   /// Clockwise rotation to apply to the texture so it appears upright.
   final int rotationDegrees;
+
+  /// Width/height of the frame region saved photos/videos currently use
+  /// (Android; 0 when the platform does not report it).
+  final double frameAspect;
 
   /// True for front cameras: flip horizontally after rotating.
   final bool mirrored;

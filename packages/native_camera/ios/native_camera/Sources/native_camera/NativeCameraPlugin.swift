@@ -48,7 +48,9 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
     /// when [size] already has (nearly) that ratio.
     private func centerCrop(of size: CGSize) -> CGRect? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let r = aspectRatio
+        // Held sideways (upright image wider than tall) the result is the wide form
+        // of the ratio, so 16:9 stays 16:9 and 3:4 becomes 4:3.
+        let r = size.width > size.height ? max(aspectRatio, 1 / aspectRatio) : aspectRatio
         if abs(size.width / size.height - r) < 0.002 { return nil }
         var w = size.width, h = size.height
         if w / h > r { w = h * r } else { h = w / r }

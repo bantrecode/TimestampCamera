@@ -19,6 +19,7 @@ class CameraStatus {
     this.previewWidth = 0,
     this.previewHeight = 0,
     this.rotationDegrees = 0,
+    this.frameAspect = 0,
     this.mirrored = false,
     this.zoom = 1,
     this.minZoom = 1,
@@ -33,6 +34,9 @@ class CameraStatus {
   final int previewWidth;
   final int previewHeight;
   final int rotationDegrees;
+
+  /// Width/height of the region photos/videos are saved in right now (0 = unknown).
+  final double frameAspect;
   final bool mirrored;
   final double zoom;
   final double minZoom;

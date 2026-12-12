@@ -23,7 +23,11 @@ class _DeviceLogsScreenState extends ConsumerState<DeviceLogsScreen> {
   final _store = DeviceLogStore();
   late Future<List<DeviceLogInfo>> _logs = _store.listLogs();
 
-  void _reload() => setState(() => _logs = _store.listLogs());
+  void _reload() {
+    setState(() {
+      _logs = _store.listLogs();
+    });
+  }
 
   Future<void> _share(DeviceLogInfo log) async {
     final l = AppLocalizations.of(context)!;

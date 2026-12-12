@@ -163,6 +163,7 @@ class CameraRepositoryImpl implements CameraRepository {
         previewWidth: s.previewWidth,
         previewHeight: s.previewHeight,
         rotationDegrees: s.rotationDegrees,
+        frameAspect: s.frameAspect,
         mirrored: s.mirrored,
         zoom: s.zoom,
         minZoom: s.minZoom,
