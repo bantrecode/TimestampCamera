@@ -553,7 +553,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get colPhoto => 'Tên ảnh';
 
   @override
-  String get viewExcelRows => 'Xóa dòng cuối';
+  String get loggedRows => 'Các dòng đã ghi';
 
   @override
   String get profiles => 'Hồ sơ (công trình, giao hàng...)';

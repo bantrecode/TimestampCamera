@@ -6,6 +6,7 @@ import 'package:timestamp_camera/features/inventory/data/xlsx_writer.dart';
 import 'package:timestamp_camera/features/inventory/domain/device_info_parser.dart';
 
 void main() {
+  barcodeTests();
   group('DeviceInfoParser', () {
     test('same-line labels', () {
       final i = DeviceInfoParser.parse('Model: DS-2CD2143G0-I\nS/N: 1234567890AB\nMAC: 00:1A:2B:3C:4D:5E');
@@ -42,6 +43,27 @@ void main() {
 
     test('column names', () {
       expect([XlsxWriter.columnName(0), XlsxWriter.columnName(25), XlsxWriter.columnName(26)], ['A', 'Z', 'AA']);
+    });
+  });
+}
+
+void barcodeTests() {
+  group('withBarcodes', () {
+    test('barcode serial and MAC beat OCR guess', () {
+      final i = DeviceInfoParser.withBarcodes(
+        const DeviceInfo(serial: 'WRONG1', mac: '', model: 'X1'),
+        ['001A2B3C4D5E', 'SN12345678'],
+      );
+      expect((i.serial, i.mac, i.model), ('SN12345678', '00:1A:2B:3C:4D:5E', 'X1'));
+    });
+
+    test('labelled QR content', () {
+      final i = DeviceInfoParser.withBarcodes(const DeviceInfo(), ['S/N: ABC12345\nMAC: AA:BB:CC:DD:EE:FF']);
+      expect((i.serial, i.mac), ('ABC12345', 'AA:BB:CC:DD:EE:FF'));
+    });
+
+    test('no codes keeps OCR values', () {
+      expect(DeviceInfoParser.withBarcodes(const DeviceInfo(serial: 'S1S1S1'), const []).serial, 'S1S1S1');
     });
   });
 }

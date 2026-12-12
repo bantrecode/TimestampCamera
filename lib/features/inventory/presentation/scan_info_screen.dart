@@ -62,16 +62,28 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     final orig = r.originalPath;
     final path = (orig != null && File(orig).existsSync()) ? orig : r.path;
     String text = '';
+    var codes = <String>[];
     try {
-      text = await TextOcr().recognize(path, width: r.width, height: r.height);
+      final res = await TextOcr().recognize(
+        path,
+        width: r.width,
+        height: r.height,
+      );
+      text = res.text;
+      codes = res.barcodes;
     } catch (_) {
       // OCR unavailable: the user can still type the values.
     }
-    final info = DeviceInfoParser.parse(text);
+    final info = DeviceInfoParser.withBarcodes(
+      DeviceInfoParser.parse(text),
+      codes,
+    );
     _entries = await _store.load(_logName);
     if (!mounted) return;
     setState(() {
-      _raw = text;
+      _raw = codes.isEmpty
+          ? text
+          : "$text\n--- barcode ---\n${codes.join("\n")}";
       _scanning = false;
       _scanned = true;
       _rows = _entries.length;
@@ -85,7 +97,9 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     final l = AppLocalizations.of(context)!;
     final r = widget.record;
     final serial = _serial.text.trim();
-    final dup = serial.isNotEmpty && _entries.any((e) => e.serial.toLowerCase() == serial.toLowerCase());
+    final dup =
+        serial.isNotEmpty &&
+        _entries.any((e) => e.serial.toLowerCase() == serial.toLowerCase());
     final mac = DeviceInfoParser.normalizeMac(_mac.text);
     final list = await _store.add(
       _logName,
@@ -106,7 +120,13 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
       _entries = list;
       _rows = list.length;
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${l.addedToExcel(list.length)}${dup ? '\n${l.duplicateSerial}' : ''}')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${l.addedToExcel(list.length)}${dup ? '\n${l.duplicateSerial}' : ''}',
+        ),
+      ),
+    );
   }
 
   Future<void> _share() async {
@@ -127,44 +147,132 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
   }
 
   Widget _field(TextEditingController c, String label) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(controller: c, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: c,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final empty = _scanned && _serial.text.isEmpty && _mac.text.isEmpty && _model.text.isEmpty;
+    final empty =
+        _scanned &&
+        _serial.text.isEmpty &&
+        _mac.text.isEmpty &&
+        _model.text.isEmpty;
     return Scaffold(
       appBar: AppBar(title: Text(l.scanInfo)),
       body: _scanning
-          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(l.scanning)]))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(l.scanning),
+                ],
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(height: 180, child: Image.file(File(widget.record.path), fit: BoxFit.cover, cacheWidth: 800)),
+                  child: SizedBox(
+                    height: 180,
+                    child: Image.file(
+                      File(widget.record.path),
+                      fit: BoxFit.cover,
+                      cacheWidth: 800,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
-                if (empty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.scanNothing)),
+                if (empty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(l.scanNothing),
+                  ),
                 _field(_serial, l.serialNumber),
                 _field(_mac, l.macAddress),
                 _field(_model, l.deviceModel),
                 _field(_note, l.noteLabel),
-                FilledButton.icon(onPressed: _add, icon: const Icon(Icons.table_chart_outlined), label: Text(l.addToExcel)),
+                FilledButton.icon(
+                  onPressed: _add,
+                  icon: const Icon(Icons.table_chart_outlined),
+                  label: Text(l.addToExcel),
+                ),
                 const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(child: OutlinedButton.icon(onPressed: _rows == 0 ? null : _share, icon: const Icon(Icons.share), label: Text(l.shareExcel))),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(onPressed: _scan, icon: const Icon(Icons.refresh), label: Text(l.rescan)),
-                ]),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _rows == 0 ? null : _share,
+                        icon: const Icon(Icons.share),
+                        label: Text(l.shareExcel),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: _scan,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l.rescan),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
-                Text(l.excelFileHint('${DeviceLogStore.safeName(_logName)}.xlsx', _rows), style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  l.excelFileHint(
+                    '${DeviceLogStore.safeName(_logName)}.xlsx',
+                    _rows,
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (_entries.isNotEmpty)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text('${l.loggedRows} (${_entries.length})'),
+                    children: [
+                      for (var i = _entries.length - 1; i >= 0; i--)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            [
+                              _entries[i].serial,
+                              _entries[i].mac,
+                              _entries[i].model,
+                            ].where((s) => s.isNotEmpty).join('  ·  '),
+                          ),
+                          subtitle: Text(_entries[i].photoName),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              final list = await _store.removeAt(_logName, i);
+                              if (!mounted) return;
+                              setState(() {
+                                _entries = list;
+                                _rows = list.length;
+                              });
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   title: Text(l.rawText),
-                  children: [Align(alignment: Alignment.centerLeft, child: SelectableText(_raw.isEmpty ? '—' : _raw))],
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SelectableText(_raw.isEmpty ? '—' : _raw),
+                    ),
+                  ],
                 ),
               ],
             ),

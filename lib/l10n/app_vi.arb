@@ -174,7 +174,7 @@
   "colLongitude": "Kinh độ",
   "colAddress": "Địa chỉ",
   "colPhoto": "Tên ảnh",
-  "viewExcelRows": "Xóa dòng cuối",
+  "loggedRows": "Các dòng đã ghi",
   "profiles": "Hồ sơ (công trình, giao hàng...)",
   "newProfile": "Lưu thành hồ sơ mới",
   "profileName": "Tên hồ sơ",

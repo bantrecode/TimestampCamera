@@ -13,12 +13,17 @@ import 'xlsx_writer.dart';
 class DeviceLogStore {
   /// Letters, digits, dash and underscore only, so the name is a safe file name.
   static String safeName(String raw) {
-    final s = raw.trim().replaceAll(RegExp(r'[^\p{L}\p{N}_\-]+', unicode: true), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+    final s = raw
+        .trim()
+        .replaceAll(RegExp(r'[^\p{L}\p{N}_\-]+', unicode: true), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
     return s.isEmpty ? 'DeviceLog' : s;
   }
 
   Future<File> _file(String name) async {
-    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'device_logs'));
+    final dir = Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'device_logs'),
+    );
     await dir.create(recursive: true);
     return File(p.join(dir.path, '${safeName(name)}.json'));
   }
@@ -28,7 +33,12 @@ class DeviceLogStore {
     if (!await f.exists()) return [];
     try {
       final v = jsonDecode(await f.readAsString());
-      if (v is List) return [for (final e in v) if (e is Map) DeviceEntry.fromJson(e.cast<String, dynamic>())];
+      if (v is List) {
+        return [
+          for (final e in v)
+            if (e is Map) DeviceEntry.fromJson(e.cast<String, dynamic>()),
+        ];
+      }
     } catch (_) {
       // corrupt log: treat as empty rather than crash
     }
@@ -37,7 +47,21 @@ class DeviceLogStore {
 
   Future<List<DeviceEntry>> add(String name, DeviceEntry e) async {
     final list = [...await load(name), e];
-    await (await _file(name)).writeAsString(jsonEncode([for (final x in list) x.toJson()]), flush: true);
+    await (await _file(name)).writeAsString(
+      jsonEncode([for (final x in list) x.toJson()]),
+      flush: true,
+    );
+    return list;
+  }
+
+  Future<List<DeviceEntry>> removeAt(String name, int index) async {
+    final list = [...await load(name)];
+    if (index < 0 || index >= list.length) return list;
+    list.removeAt(index);
+    await (await _file(name)).writeAsString(
+      jsonEncode([for (final x in list) x.toJson()]),
+      flush: true,
+    );
     return list;
   }
 
@@ -64,7 +88,9 @@ class DeviceLogStore {
           ],
       ],
     );
-    final out = File(p.join((await getTemporaryDirectory()).path, '${safeName(name)}.xlsx'));
+    final out = File(
+      p.join((await getTemporaryDirectory()).path, '${safeName(name)}.xlsx'),
+    );
     await out.writeAsBytes(bytes, flush: true);
     return out;
   }

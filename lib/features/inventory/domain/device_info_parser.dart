@@ -33,6 +33,33 @@ class DeviceInfoParser {
     );
   }
 
+  /// Combines OCR output with barcode/QR values. A barcode is machine-read, so
+  /// when it yields a serial or MAC it wins over the OCR guess.
+  static DeviceInfo withBarcodes(DeviceInfo ocr, List<String> codes) {
+    var serial = '';
+    var mac = '';
+    var model = '';
+    for (final raw in codes) {
+      final code = raw.trim();
+      final asMac = normalizeMac(code);
+      if (asMac.isNotEmpty && RegExp(r'^[0-9A-Fa-f:\-.\s]+$').hasMatch(code)) {
+        if (mac.isEmpty) mac = asMac;
+        continue;
+      }
+      final labelled = parse(code);
+      if (labelled.mac.isNotEmpty && mac.isEmpty) mac = labelled.mac;
+      if (labelled.serial.isNotEmpty && serial.isEmpty) serial = labelled.serial;
+      if (labelled.model.isNotEmpty && model.isEmpty) model = labelled.model;
+      // A bare alphanumeric code is most likely the serial number.
+      if (labelled.serial.isEmpty && serial.isEmpty && RegExp(r'^[A-Za-z0-9\-_/.]{6,40}$').hasMatch(code)) serial = code;
+    }
+    return DeviceInfo(
+      serial: serial.isNotEmpty ? serial : ocr.serial,
+      mac: mac.isNotEmpty ? mac : ocr.mac,
+      model: model.isNotEmpty ? model : ocr.model,
+    );
+  }
+
   /// Uppercase, colon separated (`AA:BB:CC:DD:EE:FF`), or '' if [raw] is not a MAC.
   static String normalizeMac(String raw) {
     final hex = raw.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toUpperCase();

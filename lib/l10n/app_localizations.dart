@@ -1130,11 +1130,11 @@ abstract class AppLocalizations {
   /// **'Photo'**
   String get colPhoto;
 
-  /// No description provided for @viewExcelRows.
+  /// No description provided for @loggedRows.
   ///
   /// In en, this message translates to:
-  /// **'Remove last row'**
-  String get viewExcelRows;
+  /// **'Logged rows'**
+  String get loggedRows;
 
   /// No description provided for @profiles.
   ///

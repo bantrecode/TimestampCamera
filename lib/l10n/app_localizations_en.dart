@@ -555,7 +555,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colPhoto => 'Photo';
 
   @override
-  String get viewExcelRows => 'Remove last row';
+  String get loggedRows => 'Logged rows';
 
   @override
   String get profiles => 'Profiles (site, deliveries...)';
