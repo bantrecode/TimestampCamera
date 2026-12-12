@@ -555,6 +555,11 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         let rendered = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             image.draw(in: CGRect(origin: .zero, size: size))
             let logo = (args["logoPath"] as? String).flatMap { UIImage(contentsOfFile: $0) }
+            if let mapPath = args["minimapPath"] as? String, let mapImg = UIImage(contentsOfFile: mapPath) {
+                let placement = args["minimapPlacement"] as? String ?? "topRight"
+                let frac = CGFloat(max(0.05, min(0.6, args["minimapSize"] as? Double ?? 0.22)))
+                self.drawStandaloneLogo(mapImg, in: size, placement: placement, widthFraction: frac, opacity: 1, margin: size.width * 0.025 * marginScale)
+            }
             guard !lines.isEmpty || logo != nil else { return }
             let fontSize = size.width * fontScale
             let font = self.watermarkFont(fontKey, size: fontSize, bold: bold)

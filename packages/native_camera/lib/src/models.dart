@@ -288,6 +288,9 @@ class WatermarkRequest {
     this.logoPlacement = 'withText',
     this.logoSize = 0.12,
     this.logoOpacity = 1.0,
+    this.minimapPath,
+    this.minimapPlacement = 'topRight',
+    this.minimapSize = 0.22,
   });
 
   final String inputPath;
@@ -306,6 +309,13 @@ class WatermarkRequest {
   final String align;
   final bool bold;
   final int jpegQuality;
+
+  /// Optional mini-map PNG stamped in a corner: topLeft, topRight, bottomLeft or bottomRight.
+  final String? minimapPath;
+  final String minimapPlacement;
+
+  /// Mini-map width as a fraction of image width.
+  final double minimapSize;
   final double? latitude;
   final double? longitude;
   final double? altitude;
@@ -337,6 +347,9 @@ class WatermarkRequest {
         'align': align,
         'bold': bold,
         'jpegQuality': jpegQuality,
+        'minimapPath': minimapPath,
+        'minimapPlacement': minimapPlacement,
+        'minimapSize': minimapSize,
         'latitude': latitude,
         'longitude': longitude,
         'altitude': altitude,

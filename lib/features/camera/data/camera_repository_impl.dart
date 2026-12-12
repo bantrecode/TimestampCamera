@@ -94,6 +94,9 @@ class CameraRepositoryImpl implements CameraRepository {
           logoPlacement: r.logoPlacement,
           logoSize: r.logoSize,
           logoOpacity: r.logoOpacity,
+          minimapPath: r.minimapPath,
+          minimapPlacement: r.minimapPlacement,
+          minimapSize: r.minimapSize,
         ));
         return CapturedFrame(path: out.path, width: out.width, height: out.height, sizeBytes: out.fileSizeBytes);
       }, code: FailureCode.watermarkFailed);

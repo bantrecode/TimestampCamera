@@ -35,6 +35,7 @@ class AppSettings {
     this.shutterSound = true,
     this.ntpEnabled = false,
     this.scanAfterCapture = false,
+    this.minimapOnline = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -62,6 +63,7 @@ class AppSettings {
       shutterSound: (j['shutterSound'] as bool?) ?? d.shutterSound,
       ntpEnabled: (j['ntpEnabled'] as bool?) ?? d.ntpEnabled,
       scanAfterCapture: (j['scanAfterCapture'] as bool?) ?? d.scanAfterCapture,
+      minimapOnline: (j['minimapOnline'] as bool?) ?? d.minimapOnline,
     );
   }
 
@@ -109,6 +111,9 @@ class AppSettings {
   /// After each photo, open the device-scan screen (serial / MAC / model to Excel).
   final bool scanAfterCapture;
 
+  /// Download map tiles from OpenStreetMap in the background (never while capturing).
+  final bool minimapOnline;
+
   AppSettings copyWith({
     PhotoQuality? quality,
     PhotoFormat? format,
@@ -130,6 +135,7 @@ class AppSettings {
     bool? shutterSound,
     bool? ntpEnabled,
     bool? scanAfterCapture,
+    bool? minimapOnline,
   }) =>
       AppSettings(
         quality: quality ?? this.quality,
@@ -152,6 +158,7 @@ class AppSettings {
         shutterSound: shutterSound ?? this.shutterSound,
         ntpEnabled: ntpEnabled ?? this.ntpEnabled,
         scanAfterCapture: scanAfterCapture ?? this.scanAfterCapture,
+        minimapOnline: minimapOnline ?? this.minimapOnline,
       );
 
   Map<String, dynamic> toJson() => {
@@ -175,5 +182,6 @@ class AppSettings {
         'shutterSound': shutterSound,
         'ntpEnabled': ntpEnabled,
         'scanAfterCapture': scanAfterCapture,
+        'minimapOnline': minimapOnline,
       };
 }

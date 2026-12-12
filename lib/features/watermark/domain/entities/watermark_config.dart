@@ -12,6 +12,9 @@ enum WatermarkAlign { left, center, right }
 /// repeats it diagonally across the whole photo (anti-copy "faint" mark).
 enum LogoPlacement { withText, topLeft, topRight, bottomLeft, bottomRight, center, tiled }
 
+/// Corner for the mini-map stamped on the photo.
+enum MinimapPlacement { topLeft, topRight, bottomLeft, bottomRight }
+
 /// User-editable watermark settings, persisted as JSON.
 class WatermarkConfig {
   const WatermarkConfig({
@@ -39,6 +42,9 @@ class WatermarkConfig {
     this.logoPlacement = LogoPlacement.withText,
     this.logoSize = 0.12,
     this.logoOpacity = 1.0,
+    this.minimap = false,
+    this.minimapPlacement = MinimapPlacement.topRight,
+    this.minimapSize = 0.22,
   });
 
   factory WatermarkConfig.fromJson(Map<String, dynamic> json) {
@@ -79,6 +85,9 @@ class WatermarkConfig {
       logoPlacement: enumOf(LogoPlacement.values, json['logoPlacement'], d.logoPlacement),
       logoSize: ((json['logoSize'] as num?)?.toDouble() ?? d.logoSize).clamp(0.03, 0.8),
       logoOpacity: ((json['logoOpacity'] as num?)?.toDouble() ?? d.logoOpacity).clamp(0.02, 1.0),
+      minimap: (json['minimap'] as bool?) ?? d.minimap,
+      minimapPlacement: enumOf(MinimapPlacement.values, json['minimapPlacement'], d.minimapPlacement),
+      minimapSize: ((json['minimapSize'] as num?)?.toDouble() ?? d.minimapSize).clamp(0.1, 0.5),
     );
   }
 
@@ -117,6 +126,11 @@ class WatermarkConfig {
   final double logoSize;
   final double logoOpacity;
 
+  /// Stamp a small map of the shooting location in a corner.
+  final bool minimap;
+  final MinimapPlacement minimapPlacement;
+  final double minimapSize;
+
   WatermarkConfig copyWith({
     String? templateId,
     List<WatermarkField>? fields,
@@ -138,6 +152,9 @@ class WatermarkConfig {
     LogoPlacement? logoPlacement,
     double? logoSize,
     double? logoOpacity,
+    bool? minimap,
+    MinimapPlacement? minimapPlacement,
+    double? minimapSize,
     bool clearUtcOffset = false,
   }) =>
       WatermarkConfig(
@@ -161,6 +178,9 @@ class WatermarkConfig {
         logoPlacement: logoPlacement ?? this.logoPlacement,
         logoSize: logoSize ?? this.logoSize,
         logoOpacity: logoOpacity ?? this.logoOpacity,
+        minimap: minimap ?? this.minimap,
+        minimapPlacement: minimapPlacement ?? this.minimapPlacement,
+        minimapSize: minimapSize ?? this.minimapSize,
       );
 
   Map<String, dynamic> toJson() => {
@@ -184,6 +204,9 @@ class WatermarkConfig {
         'logoPlacement': logoPlacement.name,
         'logoSize': logoSize,
         'logoOpacity': logoOpacity,
+        'minimap': minimap,
+        'minimapPlacement': minimapPlacement.name,
+        'minimapSize': minimapSize,
       };
 
   @override

@@ -106,6 +106,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final ui = ref.watch(cameraViewModelProvider);
+    ref.watch(minimapPrefetcherProvider);
     final vm = ref.read(cameraViewModelProvider.notifier);
 
     return Scaffold(

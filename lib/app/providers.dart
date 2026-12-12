@@ -29,6 +29,8 @@ import '../features/settings/domain/entities/app_settings.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import '../features/watermark/domain/entities/watermark_config.dart';
 import '../features/watermark/domain/entities/watermark_profile.dart';
+import '../features/watermark/data/minimap_repository_impl.dart';
+import '../features/watermark/domain/repositories/minimap_repository.dart';
 import '../features/watermark/domain/usecases/apply_watermark.dart';
 
 // ---- Infrastructure (overridden in tests) ----
@@ -73,7 +75,8 @@ final headingRepositoryProvider = Provider<HeadingRepository>((ref) => HeadingRe
 final saveToGalleryProvider = Provider((ref) => SaveToGallery(ref.watch(deviceGalleryProvider)));
 final getCurrentLocationProvider = Provider((ref) => GetCurrentLocation(ref.watch(locationRepositoryProvider)));
 final scoreSharpnessProvider = Provider((ref) => ScoreSharpness(SharpnessScorerImpl()));
-final applyWatermarkProvider = Provider((ref) => ApplyWatermark(ref.watch(cameraRepositoryProvider)));
+final minimapRepositoryProvider = Provider<MinimapRepository>((ref) => MinimapRepositoryImpl());
+final applyWatermarkProvider = Provider((ref) => ApplyWatermark(ref.watch(cameraRepositoryProvider), ref.watch(minimapRepositoryProvider)));
 
 final capturePhotoProvider = Provider((ref) => CapturePhoto(
       camera: ref.watch(cameraRepositoryProvider),
@@ -225,4 +228,17 @@ final ntpSyncProvider = FutureProvider<bool>((ref) async {
     return false;
   }
   return clock.sync();
+});
+
+/// Keeps map tiles for the current spot cached while the preview is open, so
+/// the capture itself never needs the network. Does nothing unless the mini-map
+/// and its online option are both on.
+final minimapPrefetcherProvider = Provider<void>((ref) {
+  final settings = ref.watch(settingsProvider);
+  final wm = ref.watch(watermarkProvider);
+  if (!wm.minimap || !settings.minimapOnline) return;
+  ref.listen(locationStreamProvider, (_, next) {
+    final info = next.value?.info;
+    if (info != null) ref.read(minimapRepositoryProvider).prefetch(info);
+  }, fireImmediately: true);
 });

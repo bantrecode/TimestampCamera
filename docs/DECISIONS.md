@@ -45,3 +45,10 @@
 - **Device scan (OCR → Excel)**: ML Kit on-device text recognition (bundled Latin model, works offline). `DeviceInfoParser` (pure Dart, tested) extracts S/N, MAC, model by label, tolerant of OCR slips; the user always confirms or edits before a row is saved. The unstamped original is scanned when available so the watermark text cannot confuse the parser.
 - **Excel**: the `excel` package needs `xml <7`, which conflicts with `pdf`, so `.xlsx` is written by `XlsxWriter` (zip + XML via `archive`). Rows are kept as JSON in app storage (one log per project name) and the `.xlsx` is regenerated on share. R8 needs `-dontwarn` rules for the ML Kit scripts we do not bundle (`android/app/proguard-rules.pro`).
 - **Barcode/QR** (ML Kit, same scan pass as OCR): machine-read values win over OCR guesses for serial/MAC. The scan screen lists logged rows with per-row delete. Release APKs should be built with `--split-per-abi` (arm64 ≈ 44 MB vs ≈ 103 MB fat).
+
+## Mini-map, continuous scan, device logs (v1.6)
+
+- **Mini-map** is a PNG rendered in Dart (`MinimapRepositoryImpl`) and stamped natively in a corner, reusing the logo drawing code. Photos only for now; video is not covered.
+- **No network while capturing.** `render` reads only tiles already cached on disk. Tiles (OpenStreetMap, z17, 3x3 block, cache capped at 300 files, `© OpenStreetMap` drawn on the map as the licence requires, identifying User-Agent) are pre-fetched in the background while the preview is open, and only when the user turns on *Download OpenStreetMap tiles* (default OFF, because it sends coordinates to OSM). With it off, or no cache yet, a plain locator grid with pin and north arrow is stamped.
+- **Scan after capture** (setting, also in the quick-options sheet) opens the device-scan screen after every photo; "Add and shoot next" returns straight to the camera.
+- **Device logs screen** lists every project's log with row count, share and delete.

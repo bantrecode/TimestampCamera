@@ -3,6 +3,7 @@ import 'package:timestamp_camera/features/watermark/domain/entities/watermark_co
 import 'package:timestamp_camera/features/watermark/domain/entities/watermark_profile.dart';
 
 void main() {
+  minimapTests();
   test('profile JSON round trip keeps name and config', () {
     const p = WatermarkProfile(
       id: '1',
@@ -18,5 +19,14 @@ void main() {
     const p = WatermarkProfile(id: 'a', name: 'A', config: WatermarkConfig());
     expect(const WatermarkProfiles(profiles: [p], activeId: 'a').active, p);
     expect(const WatermarkProfiles(profiles: [p], activeId: 'x').active, isNull);
+  });
+}
+
+void minimapTests() {
+  test('minimap fields survive JSON and are clamped', () {
+    final c = WatermarkConfig.fromJson(const WatermarkConfig(minimap: true, minimapPlacement: MinimapPlacement.bottomLeft, minimapSize: 0.3).toJson());
+    expect((c.minimap, c.minimapPlacement, c.minimapSize), (true, MinimapPlacement.bottomLeft, 0.3));
+    expect(WatermarkConfig.fromJson({'minimapSize': 5}).minimapSize, 0.5);
+    expect(WatermarkConfig.fromJson({}).minimap, false);
   });
 }

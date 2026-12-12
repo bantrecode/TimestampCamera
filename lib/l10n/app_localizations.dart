@@ -1010,6 +1010,36 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @minimap.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini-map'**
+  String get minimap;
+
+  /// No description provided for @minimapShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp a small map on the photo'**
+  String get minimapShow;
+
+  /// No description provided for @minimapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs location. Without downloaded map tiles a simple locator grid with a pin and north arrow is stamped.'**
+  String get minimapHint;
+
+  /// No description provided for @minimapOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Download OpenStreetMap tiles'**
+  String get minimapOnline;
+
+  /// No description provided for @minimapOnlineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-loads the map while the preview is open (your coordinates are sent to OpenStreetMap). Off: fully offline.'**
+  String get minimapOnlineHint;
+
   /// No description provided for @deviceLogs.
   ///
   /// In en, this message translates to:

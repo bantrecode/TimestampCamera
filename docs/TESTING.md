@@ -77,3 +77,11 @@ The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written wit
 - [ ] Scan device info: photograph a label with S/N, MAC and model; the three fields are filled; edit, "Add to Excel", repeat for several devices, share the .xlsx and open it in Excel / Google Sheets (Vietnamese text and header row correct, one row per device).
 - [ ] Scan with a blurry or unlabeled photo: fields stay empty, the message appears and manual entry works.
 - [ ] iOS (not built here): `pod install`, build; logo placements on photo and video (CALayer, tiled uses a rotated container); ML Kit text recognition on device.
+
+## Added in v1.6 (manual, on a real device)
+
+- [ ] Scan after capture ON: shoot 5 labelled devices in a row; each opens the scan screen, "Add and shoot next" returns to the camera; open *Device Excel files* and check 5 rows.
+- [ ] Device logs screen: two projects give two files; share opens a valid .xlsx; delete removes only that file.
+- [ ] Mini-map OFF the network: stamped locator grid with pin appears in the chosen corner; with *Download OpenStreetMap tiles* ON and a data connection, wait a few seconds in the preview, then shoot: real map with credit text appears; switch to airplane mode and shoot in the same spot: still shows the map.
+- [ ] Mini-map on a landscape and a portrait shot lands in the correct corner of the final photo.
+- [ ] iOS (not built here): mini-map in `drawStandaloneLogo` for photos.

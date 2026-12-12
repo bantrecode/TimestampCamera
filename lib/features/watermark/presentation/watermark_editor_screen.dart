@@ -222,6 +222,31 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
             _title(l.logoOpacity),
             Slider(min: 0.05, max: 1, value: _c.logoOpacity.clamp(0.05, 1.0), onChanged: (v) => _set(_c.copyWith(logoOpacity: v))),
           ],
+          _title(l.minimap),
+          SwitchListTile(title: Text(l.minimapShow), value: _c.minimap, onChanged: (v) => _set(_c.copyWith(minimap: v))),
+          if (_c.minimap) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(spacing: 8, children: [
+                for (final mp in MinimapPlacement.values)
+                  ChoiceChip(
+                    label: Text(switch (mp) {
+                      MinimapPlacement.topLeft => l.logoTopLeft,
+                      MinimapPlacement.topRight => l.logoTopRight,
+                      MinimapPlacement.bottomLeft => l.logoBottomLeft,
+                      MinimapPlacement.bottomRight => l.logoBottomRight,
+                    }),
+                    selected: _c.minimapPlacement == mp,
+                    onSelected: (_) => _set(_c.copyWith(minimapPlacement: mp)),
+                  ),
+              ]),
+            ),
+            Slider(min: 0.12, max: 0.4, value: _c.minimapSize.clamp(0.12, 0.4), onChanged: (v) => _set(_c.copyWith(minimapSize: v))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(l.minimapHint, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          ],
           _title(l.dateFormat),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

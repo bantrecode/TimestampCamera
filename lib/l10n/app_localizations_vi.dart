@@ -488,6 +488,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get minimap => 'Mini-map';
+
+  @override
+  String get minimapShow => 'In bản đồ nhỏ vào ảnh';
+
+  @override
+  String get minimapHint =>
+      'Cần bật vị trí. Không có bản đồ tải sẵn thì in ô định vị đơn giản kèm ghim và hướng bắc.';
+
+  @override
+  String get minimapOnline => 'Tải bản đồ OpenStreetMap';
+
+  @override
+  String get minimapOnlineHint =>
+      'Tải trước bản đồ khi đang xem trước (kèm tọa độ gửi tới OpenStreetMap). Tắt: hoàn toàn offline.';
+
+  @override
   String get deviceLogs => 'File Excel thiết bị';
 
   @override

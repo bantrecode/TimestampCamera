@@ -489,6 +489,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get minimap => 'Mini-map';
+
+  @override
+  String get minimapShow => 'Stamp a small map on the photo';
+
+  @override
+  String get minimapHint =>
+      'Needs location. Without downloaded map tiles a simple locator grid with a pin and north arrow is stamped.';
+
+  @override
+  String get minimapOnline => 'Download OpenStreetMap tiles';
+
+  @override
+  String get minimapOnlineHint =>
+      'Pre-loads the map while the preview is open (your coordinates are sent to OpenStreetMap). Off: fully offline.';
+
+  @override
   String get deviceLogs => 'Device Excel files';
 
   @override

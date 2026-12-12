@@ -73,6 +73,9 @@ class StampRequest {
     this.logoPlacement = 'withText',
     this.logoSize = 0.12,
     this.logoOpacity = 1.0,
+    this.minimapPath,
+    this.minimapPlacement = 'topRight',
+    this.minimapSize = 0.22,
   });
 
   final String inputPath;
@@ -95,6 +98,9 @@ class StampRequest {
   final String logoPlacement;
   final double logoSize;
   final double logoOpacity;
+  final String? minimapPath;
+  final String minimapPlacement;
+  final double minimapSize;
 }
 
 /// What the shutter does: take a still or record a video.

@@ -94,10 +94,17 @@ object WatermarkRenderer {
             canvas.save()
             canvas.concat(toRaw)
             val logo = (args["logoPath"] as String?)?.let { loadLogo(it, style.targetHeight(dispW, fontScale)) }
+            val mapStyle = LogoStyle(
+                placement = (args["minimapPlacement"] as String?) ?: "topRight",
+                size = ((args["minimapSize"] as Number?)?.toFloat() ?: 0.22f).coerceIn(0.05f, 0.6f),
+            )
+            val minimap = (args["minimapPath"] as String?)?.let { loadLogo(it, dispW * mapStyle.size * 1.5f) }
             try {
                 if (lines.isNotEmpty() || logo != null) drawBlock(canvas, dispW, dispH, lines, fontScale, textColor, bgColor, opacity, position, align, bold, logo, font, marginScale, style)
+                if (minimap != null) drawStandaloneLogo(canvas, dispW, dispH, minimap, mapStyle, dispW * 0.025f * marginScale)
             } finally {
                 logo?.recycle()
+                minimap?.recycle()
             }
             canvas.restore()
 
@@ -212,7 +219,7 @@ object WatermarkRenderer {
     }
 
     /** Corner / centre watermark logo, or a diagonal repeating pattern ("tiled"). */
-    private fun drawStandaloneLogo(canvas: Canvas, w: Float, h: Float, logo: Bitmap, style: LogoStyle, margin: Float) {
+    internal fun drawStandaloneLogo(canvas: Canvas, w: Float, h: Float, logo: Bitmap, style: LogoStyle, margin: Float) {
         val lw = w * style.size
         val lh = lw * logo.height / logo.width
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = (255 * style.opacity).toInt() }

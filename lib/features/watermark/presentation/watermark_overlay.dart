@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/graphics/minimap_painter.dart';
 import '../domain/entities/watermark_config.dart';
 
 /// Flutter rendition of the native watermark. Uses the same width-relative
@@ -16,7 +17,7 @@ class WatermarkOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasLogo = config.logoPath.isNotEmpty;
-    if (lines.isEmpty && !hasLogo) return const SizedBox.shrink();
+    if (lines.isEmpty && !hasLogo && !config.minimap) return const SizedBox.shrink();
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       final inlineLogo = hasLogo && config.logoPlacement == LogoPlacement.withText;
@@ -45,6 +46,7 @@ class WatermarkOverlay extends StatelessWidget {
       return IgnorePointer(
         child: Stack(fit: StackFit.expand, children: [
           ?standalone,
+          if (config.minimap) _minimapBox(w),
           Align(
           alignment: alignment,
           child: Padding(
@@ -81,6 +83,25 @@ class WatermarkOverlay extends StatelessWidget {
         ]),
       );
     });
+  }
+
+  /// Preview stand-in for the mini-map (the saved photo uses real tiles when cached).
+  Widget _minimapBox(double w) {
+    final side = w * config.minimapSize;
+    final margin = w * 0.025 * config.marginScale;
+    final alignment = switch (config.minimapPlacement) {
+      MinimapPlacement.topLeft => Alignment.topLeft,
+      MinimapPlacement.topRight => Alignment.topRight,
+      MinimapPlacement.bottomLeft => Alignment.bottomLeft,
+      MinimapPlacement.bottomRight => Alignment.bottomRight,
+    };
+    return Align(
+      alignment: alignment,
+      child: Padding(
+        padding: EdgeInsets.all(margin),
+        child: SizedBox(width: side, height: side, child: const CustomPaint(painter: MinimapPainter())),
+      ),
+    );
   }
 
   /// Corner / centre logo or the diagonal tiled pattern, mirroring the native renderer.
