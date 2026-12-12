@@ -488,6 +488,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get profiles => 'Hồ sơ (công trình, giao hàng...)';
+
+  @override
+  String get newProfile => 'Lưu thành hồ sơ mới';
+
+  @override
+  String get profileName => 'Tên hồ sơ';
+
+  @override
+  String get profileHint =>
+      'Chạm để chuyển, giữ để đổi tên hoặc xóa. Thay đổi watermark sẽ tự lưu vào hồ sơ đang chọn.';
+
+  @override
+  String get quickNotes => 'Ghi chú nhanh';
+
+  @override
+  String get addQuickNote => 'Thêm vào ghi chú nhanh';
+
+  @override
+  String get quickNotesHint =>
+      'Chạm để điền, giữ để xóa. Dùng biểu tượng micro trên bàn phím để nhập bằng giọng nói.';
+
+  @override
   String get logoWithText => 'Cùng khối chữ';
 
   @override

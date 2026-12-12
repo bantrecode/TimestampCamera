@@ -489,6 +489,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get profiles => 'Profiles (site, deliveries...)';
+
+  @override
+  String get newProfile => 'Save as new profile';
+
+  @override
+  String get profileName => 'Profile name';
+
+  @override
+  String get profileHint =>
+      'Tap to switch, long-press to rename or delete. Watermark edits are saved into the active profile.';
+
+  @override
+  String get quickNotes => 'Quick notes';
+
+  @override
+  String get addQuickNote => 'Add to quick notes';
+
+  @override
+  String get quickNotesHint =>
+      'Tap to fill, long-press to remove. Use the keyboard microphone for voice input.';
+
+  @override
   String get logoWithText => 'With text';
 
   @override

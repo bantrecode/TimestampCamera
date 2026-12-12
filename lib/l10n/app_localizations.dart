@@ -1010,6 +1010,48 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles (site, deliveries...)'**
+  String get profiles;
+
+  /// No description provided for @newProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new profile'**
+  String get newProfile;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get profileName;
+
+  /// No description provided for @profileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to switch, long-press to rename or delete. Watermark edits are saved into the active profile.'**
+  String get profileHint;
+
+  /// No description provided for @quickNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick notes'**
+  String get quickNotes;
+
+  /// No description provided for @addQuickNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to quick notes'**
+  String get addQuickNote;
+
+  /// No description provided for @quickNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to fill, long-press to remove. Use the keyboard microphone for voice input.'**
+  String get quickNotesHint;
+
   /// No description provided for @logoWithText.
   ///
   /// In en, this message translates to:

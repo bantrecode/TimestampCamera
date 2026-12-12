@@ -13,6 +13,7 @@ import '../../location/domain/entities/location_info.dart';
 import '../domain/entities/watermark_config.dart';
 import '../domain/entities/watermark_templates.dart';
 import '../domain/usecases/build_watermark_lines.dart';
+import 'profile_bar.dart';
 import 'watermark_overlay.dart';
 
 class WatermarkEditorScreen extends ConsumerStatefulWidget {
@@ -129,6 +130,12 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
               ),
             ),
           ),
+          _title(l.profiles),
+          ProfileBar(onApplied: _reload),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(l.profileHint, style: Theme.of(context).textTheme.bodySmall),
+          ),
           _title(l.templates),
           SizedBox(
             height: 48,
@@ -177,6 +184,7 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
             ),
           _title(l.texts),
           _field(_note, l.fieldNote, (v) => _set(_c.copyWith(note: v))),
+          _quickNotes(l),
           _field(_project, l.fieldProject, (v) => _set(_c.copyWith(projectName: v))),
           _field(_author, l.fieldAuthor, (v) => _set(_c.copyWith(authorName: v))),
           _title(l.logo),
@@ -321,6 +329,44 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Text(t, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
       );
+
+  /// A profile was applied elsewhere: refresh local state and the text fields.
+  void _reload(WatermarkConfig cfg) {
+    setState(() => _c = cfg);
+    _note.text = cfg.note;
+    _project.text = cfg.projectName;
+    _author.text = cfg.authorName;
+  }
+
+  Widget _quickNotes(AppLocalizations l) {
+    final notes = ref.watch(quickNotesProvider);
+    final current = _note.text.trim();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, children: [
+          for (final n in notes)
+            GestureDetector(
+              onLongPress: () => ref.read(quickNotesProvider.notifier).remove(n),
+              child: ActionChip(
+                label: Text(n),
+                onPressed: () {
+                  _note.text = n;
+                  _set(_c.copyWith(note: n));
+                },
+              ),
+            ),
+          if (current.isNotEmpty && !notes.contains(current))
+            ActionChip(
+              avatar: const Icon(Icons.add, size: 18),
+              label: Text(l.addQuickNote),
+              onPressed: () => ref.read(quickNotesProvider.notifier).add(current),
+            ),
+        ]),
+        Text(l.quickNotesHint, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    );
+  }
 
   Widget _field(TextEditingController c, String label, ValueChanged<String> onChanged) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

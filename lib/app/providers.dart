@@ -28,6 +28,7 @@ import '../features/settings/data/settings_repository_impl.dart';
 import '../features/settings/domain/entities/app_settings.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import '../features/watermark/domain/entities/watermark_config.dart';
+import '../features/watermark/domain/entities/watermark_profile.dart';
 import '../features/watermark/domain/usecases/apply_watermark.dart';
 
 // ---- Infrastructure (overridden in tests) ----
@@ -117,10 +118,83 @@ class WatermarkNotifier extends Notifier<WatermarkConfig> {
   Future<void> set(WatermarkConfig config) async {
     state = config;
     await ref.read(settingsRepositoryProvider).saveWatermark(config);
+    // Edits made while a profile is active are saved into that profile.
+    await ref.read(profilesProvider.notifier).syncActive(config);
   }
 }
 
 final watermarkProvider = NotifierProvider<WatermarkNotifier, WatermarkConfig>(WatermarkNotifier.new);
+
+class ProfilesNotifier extends Notifier<WatermarkProfiles> {
+  @override
+  WatermarkProfiles build() => ref.watch(settingsRepositoryProvider).loadProfiles();
+
+  Future<void> _put(WatermarkProfiles next) async {
+    state = next;
+    await ref.read(settingsRepositoryProvider).saveProfiles(next);
+  }
+
+  /// Saves the current watermark as a new profile and makes it active.
+  Future<void> create(String name) async {
+    final p = WatermarkProfile(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim(),
+      config: ref.read(watermarkProvider),
+    );
+    await _put(WatermarkProfiles(profiles: [...state.profiles, p], activeId: p.id));
+  }
+
+  /// Applies a profile's settings to the live watermark; returns its config.
+  Future<WatermarkConfig?> select(String id) async {
+    final p = state.profiles.where((e) => e.id == id).firstOrNull;
+    if (p == null) return null;
+    state = WatermarkProfiles(profiles: state.profiles, activeId: id);
+    await ref.read(settingsRepositoryProvider).saveProfiles(state);
+    await ref.read(watermarkProvider.notifier).set(p.config);
+    return p.config;
+  }
+
+  Future<void> rename(String id, String name) => _put(WatermarkProfiles(
+        profiles: [for (final p in state.profiles) p.id == id ? p.copyWith(name: name.trim()) : p],
+        activeId: state.activeId,
+      ));
+
+  Future<void> delete(String id) => _put(WatermarkProfiles(
+        profiles: state.profiles.where((p) => p.id != id).toList(),
+        activeId: state.activeId == id ? null : state.activeId,
+      ));
+
+  Future<void> syncActive(WatermarkConfig config) async {
+    final id = state.activeId;
+    if (id == null) return;
+    await _put(WatermarkProfiles(
+      profiles: [for (final p in state.profiles) p.id == id ? p.copyWith(config: config) : p],
+      activeId: id,
+    ));
+  }
+}
+
+final profilesProvider = NotifierProvider<ProfilesNotifier, WatermarkProfiles>(ProfilesNotifier.new);
+
+class QuickNotesNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() => ref.watch(settingsRepositoryProvider).loadQuickNotes();
+
+  Future<void> _put(List<String> next) async {
+    state = next;
+    await ref.read(settingsRepositoryProvider).saveQuickNotes(next);
+  }
+
+  Future<void> add(String note) {
+    final n = note.trim();
+    if (n.isEmpty || state.contains(n)) return Future.value();
+    return _put([...state, n]);
+  }
+
+  Future<void> remove(String note) => _put(state.where((e) => e != note).toList());
+}
+
+final quickNotesProvider = NotifierProvider<QuickNotesNotifier, List<String>>(QuickNotesNotifier.new);
 
 final photosProvider = StreamProvider<List<PhotoRecord>>((ref) => ref.watch(photoRepositoryProvider).watchAll());
 
