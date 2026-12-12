@@ -104,10 +104,13 @@ class PdfReportBuilder {
   }
 
   /// Decodes at reduced size (never the full 50 MP bitmap) and embeds raw pixels.
-  Future<pw.ImageProvider?> _loadImage(String path) async {
+  Future<pw.ImageProvider?> _loadImage(String path) => loadImage(path, imageWidth);
+
+  /// Decodes [path] at [width] px and wraps it for the pdf package; null if unreadable.
+  static Future<pw.ImageProvider?> loadImage(String path, int width) async {
     try {
       final bytes = await File(path).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes, targetWidth: imageWidth);
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: width);
       final frame = await codec.getNextFrame();
       final img = frame.image;
       final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);

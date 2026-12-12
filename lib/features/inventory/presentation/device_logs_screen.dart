@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../app/providers.dart';
 import '../data/device_log_store.dart';
+import '../data/inventory_pdf_builder.dart';
 
 /// Lists every project's device log (one Excel file each): share or delete.
-class DeviceLogsScreen extends StatefulWidget {
+class DeviceLogsScreen extends ConsumerStatefulWidget {
   const DeviceLogsScreen({super.key});
 
   @override
-  State<DeviceLogsScreen> createState() => _DeviceLogsScreenState();
+  ConsumerState<DeviceLogsScreen> createState() => _DeviceLogsScreenState();
 }
 
-class _DeviceLogsScreenState extends State<DeviceLogsScreen> {
+class _DeviceLogsScreenState extends ConsumerState<DeviceLogsScreen> {
   final _store = DeviceLogStore();
   late Future<List<DeviceLogInfo>> _logs = _store.listLogs();
 
@@ -34,6 +38,44 @@ class _DeviceLogsScreenState extends State<DeviceLogsScreen> {
       l.colPhoto,
     ]);
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+  }
+
+  Future<void> _pdf(DeviceLogInfo log) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    messenger.showSnackBar(SnackBar(content: Text(l.pdfGenerating), duration: const Duration(seconds: 60)));
+    try {
+      final entries = await _store.load(log.name);
+      final photos = ref.read(photosProvider).value ?? const [];
+      final paths = {for (final r in photos) p.basename(r.path): r.path};
+      final generated = DateFormat.yMd(locale).add_Hms().format(DateTime.now());
+      final path = await const InventoryPdfBuilder().build(
+        projectName: log.name,
+        entries: entries,
+        photoPaths: paths,
+        labels: InventoryPdfLabels(
+          title: l.inventoryReportTitle,
+          generatedAt: l.pdfGeneratedAt(generated),
+          totalDevices: l.devicesCount(entries.length),
+          pageOf: (page, total) => l.pdfPageOf(page, total),
+          index: l.colIndex,
+          time: l.colTime,
+          serial: l.serialNumber,
+          mac: l.macAddress,
+          model: l.deviceModel,
+          note: l.noteLabel,
+          address: l.colAddress,
+          coordinates: l.fieldCoordinates,
+          noPhoto: l.noPhotoFile,
+        ),
+      );
+      messenger.hideCurrentSnackBar();
+      await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'application/pdf')]));
+    } catch (_) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(l.pdfFailed)));
+    }
   }
 
   Future<void> _delete(DeviceLogInfo log) async {
@@ -77,6 +119,7 @@ class _DeviceLogsScreenState extends State<DeviceLogsScreen> {
                 subtitle: Text('${l.rowsCount(log.rows)}  ·  ${fmt.format(log.modified)}'),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(icon: const Icon(Icons.share), tooltip: l.shareExcel, onPressed: log.rows == 0 ? null : () => _share(log)),
+                  IconButton(icon: const Icon(Icons.picture_as_pdf_outlined), tooltip: l.exportInventoryPdf, onPressed: log.rows == 0 ? null : () => _pdf(log)),
                   IconButton(icon: const Icon(Icons.delete_outline), tooltip: l.delete, onPressed: () => _delete(log)),
                 ]),
               );

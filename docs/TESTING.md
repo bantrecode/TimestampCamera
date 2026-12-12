@@ -85,3 +85,4 @@ The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written wit
 - [ ] Mini-map OFF the network: stamped locator grid with pin appears in the chosen corner; with *Download OpenStreetMap tiles* ON and a data connection, wait a few seconds in the preview, then shoot: real map with credit text appears; switch to airplane mode and shoot in the same spot: still shows the map.
 - [ ] Mini-map on a landscape and a portrait shot lands in the correct corner of the final photo.
 - [ ] iOS (not built here): mini-map in `drawStandaloneLogo` for photos.
+- [ ] Inventory PDF (Device Excel files → PDF icon): 20+ devices spans several pages with correct page numbers; photos, S/N, MAC, model visible; a row whose photo was deleted still renders; Vietnamese text displays correctly; share to Zalo/email opens.

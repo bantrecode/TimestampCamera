@@ -489,6 +489,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get inventoryReportTitle => 'Device inventory report';
+
+  @override
+  String devicesCount(int count) {
+    return 'Total devices: $count';
+  }
+
+  @override
+  String get noPhotoFile => 'Photo no longer available';
+
+  @override
+  String get exportInventoryPdf => 'Export PDF';
+
+  @override
   String get minimap => 'Mini-map';
 
   @override

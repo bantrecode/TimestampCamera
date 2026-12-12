@@ -1010,6 +1010,30 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @inventoryReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device inventory report'**
+  String get inventoryReportTitle;
+
+  /// No description provided for @devicesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total devices: {count}'**
+  String devicesCount(int count);
+
+  /// No description provided for @noPhotoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo no longer available'**
+  String get noPhotoFile;
+
+  /// No description provided for @exportInventoryPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get exportInventoryPdf;
+
   /// No description provided for @minimap.
   ///
   /// In en, this message translates to:

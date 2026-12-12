@@ -488,6 +488,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get inventoryReportTitle => 'Báo cáo kiểm kê thiết bị';
+
+  @override
+  String devicesCount(int count) {
+    return 'Tổng số thiết bị: $count';
+  }
+
+  @override
+  String get noPhotoFile => 'Không còn ảnh';
+
+  @override
+  String get exportInventoryPdf => 'Xuất PDF';
+
+  @override
   String get minimap => 'Mini-map';
 
   @override
