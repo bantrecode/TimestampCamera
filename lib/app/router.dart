@@ -5,6 +5,7 @@ import '../features/camera/presentation/camera_screen.dart';
 import '../features/gallery/domain/entities/photo_record.dart';
 import '../features/gallery/presentation/gallery_screen.dart';
 import '../features/gallery/presentation/photo_view_screen.dart';
+import '../features/inventory/presentation/scan_info_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -19,6 +20,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const watermark = '/settings/watermark';
   static const about = '/settings/about';
+  static const scan = '/scan';
 }
 
 /// Arguments for [PhotoViewScreen].
@@ -43,6 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: AppRoutes.watermark, builder: (_, _) => const WatermarkEditorScreen()),
       GoRoute(path: AppRoutes.about, builder: (_, _) => const AboutScreen()),
+      GoRoute(path: AppRoutes.scan, builder: (_, s) => ScanInfoScreen(record: s.extra! as PhotoRecord)),
     ],
   );
 });

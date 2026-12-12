@@ -144,6 +144,7 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
                 children: [
                   _Action(icon: _saved ? Icons.check_circle : Icons.download, label: _saved ? l.saved : l.save, onTap: _save),
                   _Action(icon: Icons.share, label: l.share, onTap: _share),
+                  if (!rec.isVideo) _Action(icon: Icons.document_scanner_outlined, label: l.scanInfo, onTap: () => context.push(AppRoutes.scan, extra: rec)),
                   _Action(icon: Icons.drive_file_rename_outline, label: l.rename, onTap: _rename),
                   _Action(icon: Icons.delete_outline, label: l.delete, onTap: _delete),
                   if (a.justCaptured) _Action(icon: Icons.camera_alt, label: l.retake, onTap: () => context.pop()),

@@ -1,0 +1,71 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../domain/device_entry.dart';
+import 'xlsx_writer.dart';
+
+/// Keeps device logs as JSON on the phone (one file per log name) and turns
+/// them into an .xlsx on demand. Nothing leaves the device.
+class DeviceLogStore {
+  /// Letters, digits, dash and underscore only, so the name is a safe file name.
+  static String safeName(String raw) {
+    final s = raw.trim().replaceAll(RegExp(r'[^\p{L}\p{N}_\-]+', unicode: true), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+    return s.isEmpty ? 'DeviceLog' : s;
+  }
+
+  Future<File> _file(String name) async {
+    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'device_logs'));
+    await dir.create(recursive: true);
+    return File(p.join(dir.path, '${safeName(name)}.json'));
+  }
+
+  Future<List<DeviceEntry>> load(String name) async {
+    final f = await _file(name);
+    if (!await f.exists()) return [];
+    try {
+      final v = jsonDecode(await f.readAsString());
+      if (v is List) return [for (final e in v) if (e is Map) DeviceEntry.fromJson(e.cast<String, dynamic>())];
+    } catch (_) {
+      // corrupt log: treat as empty rather than crash
+    }
+    return [];
+  }
+
+  Future<List<DeviceEntry>> add(String name, DeviceEntry e) async {
+    final list = [...await load(name), e];
+    await (await _file(name)).writeAsString(jsonEncode([for (final x in list) x.toJson()]), flush: true);
+    return list;
+  }
+
+  /// Builds `<name>.xlsx` in the cache folder and returns it, ready to share.
+  Future<File> exportXlsx(String name, List<String> header) async {
+    final entries = await load(name);
+    final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
+    final bytes = XlsxWriter.build(
+      sheetName: safeName(name),
+      header: header,
+      rows: [
+        for (var i = 0; i < entries.length; i++)
+          [
+            i + 1,
+            fmt.format(entries[i].takenAt),
+            entries[i].serial,
+            entries[i].mac,
+            entries[i].model,
+            entries[i].note,
+            entries[i].latitude,
+            entries[i].longitude,
+            entries[i].address,
+            entries[i].photoName,
+          ],
+      ],
+    );
+    final out = File(p.join((await getTemporaryDirectory()).path, '${safeName(name)}.xlsx'));
+    await out.writeAsBytes(bytes, flush: true);
+    return out;
+  }
+}

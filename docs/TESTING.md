@@ -67,3 +67,13 @@ The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written wit
 - [ ] Capture a photo: the viewer shows `SHA-256: ...`; long-press the info text copies the full hash. `sha256sum` of the `_original` file (Save original on) must match.
 - [ ] Gallery: select several photos > PDF icon > share sheet opens with a multi-page PDF; Vietnamese text renders; works with 20+ photos without running out of memory.
 - [ ] Watermark editor lists 8 templates; the 3 new ones look right.
+
+## Added in v1.5 (manual, on a real device)
+
+- [ ] Logo: choose a logo, try each placement (with text, 4 corners, centre, tiled); size and opacity sliders change the preview and the saved photo; same result on a video.
+- [ ] Logo "centre" and "tiled" at 0.25 opacity do not hide the subject; tiled pattern covers the whole photo evenly.
+- [ ] Profiles: create two profiles with different project/note/template; switch from the camera quick-options sheet; the next photo uses the selected profile; rename and delete via long-press.
+- [ ] Quick notes: add a note from the editor, tap it to fill the note, long-press to remove; keyboard microphone dictates into the note field.
+- [ ] Scan device info: photograph a label with S/N, MAC and model; the three fields are filled; edit, "Add to Excel", repeat for several devices, share the .xlsx and open it in Excel / Google Sheets (Vietnamese text and header row correct, one row per device).
+- [ ] Scan with a blurry or unlabeled photo: fields stay empty, the message appears and manual entry works.
+- [ ] iOS (not built here): `pod install`, build; logo placements on photo and video (CALayer, tiled uses a rotated container); ML Kit text recognition on device.

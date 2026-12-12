@@ -1010,6 +1010,132 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @scanInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan device info'**
+  String get scanInfo;
+
+  /// No description provided for @scanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading text from the photo...'**
+  String get scanning;
+
+  /// No description provided for @serialNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number (S/N)'**
+  String get serialNumber;
+
+  /// No description provided for @macAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC address'**
+  String get macAddress;
+
+  /// No description provided for @deviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get deviceModel;
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteLabel;
+
+  /// No description provided for @addToExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Excel'**
+  String get addToExcel;
+
+  /// No description provided for @shareExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Excel file'**
+  String get shareExcel;
+
+  /// No description provided for @rescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get rescan;
+
+  /// No description provided for @rawText.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognised text'**
+  String get rawText;
+
+  /// No description provided for @scanNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read a serial, MAC or model. You can type them in.'**
+  String get scanNothing;
+
+  /// No description provided for @addedToExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Excel ({count} rows)'**
+  String addedToExcel(int count);
+
+  /// No description provided for @duplicateSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: this serial number is already in the list.'**
+  String get duplicateSerial;
+
+  /// No description provided for @excelFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name} ({count} rows)'**
+  String excelFileHint(String name, int count);
+
+  /// No description provided for @colIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get colIndex;
+
+  /// No description provided for @colTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get colTime;
+
+  /// No description provided for @colLatitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get colLatitude;
+
+  /// No description provided for @colLongitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get colLongitude;
+
+  /// No description provided for @colAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get colAddress;
+
+  /// No description provided for @colPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get colPhoto;
+
+  /// No description provided for @viewExcelRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove last row'**
+  String get viewExcelRows;
+
   /// No description provided for @profiles.
   ///
   /// In en, this message translates to:

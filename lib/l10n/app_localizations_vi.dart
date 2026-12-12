@@ -488,6 +488,74 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get scanInfo => 'Quét thông tin thiết bị';
+
+  @override
+  String get scanning => 'Đang đọc chữ trên ảnh...';
+
+  @override
+  String get serialNumber => 'Số serial (SN)';
+
+  @override
+  String get macAddress => 'Địa chỉ MAC';
+
+  @override
+  String get deviceModel => 'Model';
+
+  @override
+  String get noteLabel => 'Ghi chú';
+
+  @override
+  String get addToExcel => 'Thêm vào Excel';
+
+  @override
+  String get shareExcel => 'Chia sẻ file Excel';
+
+  @override
+  String get rescan => 'Quét lại';
+
+  @override
+  String get rawText => 'Văn bản nhận dạng được';
+
+  @override
+  String get scanNothing =>
+      'Không đọc được SN, MAC hay model. Bạn có thể nhập tay.';
+
+  @override
+  String addedToExcel(int count) {
+    return 'Đã thêm vào Excel ($count dòng)';
+  }
+
+  @override
+  String get duplicateSerial => 'Lưu ý: SN này đã có trong danh sách.';
+
+  @override
+  String excelFileHint(String name, int count) {
+    return 'File: $name ($count dòng)';
+  }
+
+  @override
+  String get colIndex => 'STT';
+
+  @override
+  String get colTime => 'Thời gian';
+
+  @override
+  String get colLatitude => 'Vĩ độ';
+
+  @override
+  String get colLongitude => 'Kinh độ';
+
+  @override
+  String get colAddress => 'Địa chỉ';
+
+  @override
+  String get colPhoto => 'Tên ảnh';
+
+  @override
+  String get viewExcelRows => 'Xóa dòng cuối';
+
+  @override
   String get profiles => 'Hồ sơ (công trình, giao hàng...)';
 
   @override

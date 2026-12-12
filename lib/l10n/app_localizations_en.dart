@@ -489,6 +489,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get scanInfo => 'Scan device info';
+
+  @override
+  String get scanning => 'Reading text from the photo...';
+
+  @override
+  String get serialNumber => 'Serial number (S/N)';
+
+  @override
+  String get macAddress => 'MAC address';
+
+  @override
+  String get deviceModel => 'Model';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get addToExcel => 'Add to Excel';
+
+  @override
+  String get shareExcel => 'Share Excel file';
+
+  @override
+  String get rescan => 'Scan again';
+
+  @override
+  String get rawText => 'Recognised text';
+
+  @override
+  String get scanNothing =>
+      'Could not read a serial, MAC or model. You can type them in.';
+
+  @override
+  String addedToExcel(int count) {
+    return 'Added to Excel ($count rows)';
+  }
+
+  @override
+  String get duplicateSerial =>
+      'Note: this serial number is already in the list.';
+
+  @override
+  String excelFileHint(String name, int count) {
+    return 'File: $name ($count rows)';
+  }
+
+  @override
+  String get colIndex => 'No.';
+
+  @override
+  String get colTime => 'Time';
+
+  @override
+  String get colLatitude => 'Latitude';
+
+  @override
+  String get colLongitude => 'Longitude';
+
+  @override
+  String get colAddress => 'Address';
+
+  @override
+  String get colPhoto => 'Photo';
+
+  @override
+  String get viewExcelRows => 'Remove last row';
+
+  @override
   String get profiles => 'Profiles (site, deliveries...)';
 
   @override

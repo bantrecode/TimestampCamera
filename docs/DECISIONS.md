@@ -36,3 +36,11 @@
 - About screen has a "Check for updates" button: one GET to the GitHub Releases API, only when tapped (no background or automatic check, no identifiers sent). If a newer tag exists it opens the APK / release page in the browser; the user installs it manually (no in-app silent install, which Android forbids for sideloaded apps without extra permissions).
 - Release manifest was missing `INTERNET` (only debug had it); added, also needed for NTP.
 - Auto-update is only possible via a store (Play / App Store) or a self-update installer needing `REQUEST_INSTALL_PACKAGES`; not done.
+
+## Logo placement, profiles, quick notes, device scan (v1.5)
+
+- **Logo modes**: `withText` (old behaviour), four corners, `center` and `tiled`. `center`/`tiled` default to a faint opacity (0.25) and are the anti-copy marks. Drawn natively on the full-res photo and on video (Android Canvas, iOS Core Graphics / CALayer).
+- **Profiles** are named snapshots of the whole `WatermarkConfig` (template, project, note, logo...). While a profile is active, every watermark edit is written back into it, so there is no separate "save" step. Stored as JSON in shared_preferences.
+- **Quick notes** are a plain list of phrases in shared_preferences. **Voice input** uses the keyboard's microphone key instead of a speech plugin: no extra permission, no network use by the app, nothing to maintain.
+- **Device scan (OCR → Excel)**: ML Kit on-device text recognition (bundled Latin model, works offline). `DeviceInfoParser` (pure Dart, tested) extracts S/N, MAC, model by label, tolerant of OCR slips; the user always confirms or edits before a row is saved. The unstamped original is scanned when available so the watermark text cannot confuse the parser.
+- **Excel**: the `excel` package needs `xml <7`, which conflicts with `pdf`, so `.xlsx` is written by `XlsxWriter` (zip + XML via `archive`). Rows are kept as JSON in app storage (one log per project name) and the `.xlsx` is regenerated on share. R8 needs `-dontwarn` rules for the ML Kit scripts we do not bundle (`android/app/proguard-rules.pro`).
