@@ -33,4 +33,21 @@ void main() {
     expect(await UpdateChecker(fetch: (_) async => throw Exception('offline')).check('1.0.0'), isNull);
     expect(await UpdateChecker(fetch: (_) async => '{}').check('1.0.0'), isNull);
   });
+
+  group('pickApk', () {
+    Map a(String n) => {'name': n, 'browser_download_url': 'https://x/$n'};
+
+    test('prefers the file for this ABI', () {
+      final assets = [a('app-armeabi-v7a.apk'), a('app-arm64-v8a.apk'), a('app-x86_64.apk')];
+      expect(UpdateChecker.pickApk(assets, 'arm64-v8a'), 'https://x/app-arm64-v8a.apk');
+      expect(UpdateChecker.pickApk(assets, 'armeabi-v7a'), 'https://x/app-armeabi-v7a.apk');
+    });
+
+    test('falls back to the universal APK, then to any APK', () {
+      expect(UpdateChecker.pickApk([a('TimestampCamera-v1.5.0.apk')], 'arm64-v8a'), 'https://x/TimestampCamera-v1.5.0.apk');
+      expect(UpdateChecker.pickApk([a('app-x86_64.apk'), a('notes.txt')], 'arm64-v8a'), 'https://x/app-x86_64.apk');
+      expect(UpdateChecker.pickApk([a('notes.txt')], 'arm64-v8a'), isNull);
+      expect(UpdateChecker.pickApk([a('app-arm64-v8a.apk')], null), 'https://x/app-arm64-v8a.apk');
+    });
+  });
 }

@@ -53,3 +53,9 @@
 - **Scan after capture** (setting, also in the quick-options sheet) opens the device-scan screen after every photo; "Add and shoot next" returns straight to the camera.
 - **Device logs screen** lists every project's log with row count, share and delete.
 - **Inventory PDF**: summary table of all devices, then one card per device (photo ≤700 px wide, decoded one at a time, plus S/N, MAC, model, time, note, address, coordinates). Photos are matched to log rows by file name against the app's photo records; a deleted photo shows "no longer available" instead of failing the report.
+
+## Update button picks the APK for the device ABI (v1.5.1)
+
+- `UpdateChecker.pickApk` prefers a release asset whose name contains the running ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, detected with `Abi.current()`), then a universal APK (no ABI in the name), then any APK.
+- **Release recipe:** upload the three `--split-per-abi` APKs first and the universal APK **last**. Apps up to v1.5.0 take the *last* `.apk` in the list, so they keep getting the universal file; newer apps get the small per-ABI file.
+  `flutter build apk --release --split-per-abi` then `flutter build apk --release`, rename to `TimestampCamera-vX.Y.Z-<abi>.apk` / `TimestampCamera-vX.Y.Z.apk`, and `gh release create` with the files in that order.
