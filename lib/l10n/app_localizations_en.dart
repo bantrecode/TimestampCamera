@@ -489,6 +489,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get scanAfterCapture => 'Scan device info after each photo';
+
+  @override
+  String get skipScan => 'Skip';
+
+  @override
+  String get addAndNext => 'Add and shoot next';
+
+  @override
   String get scanInfo => 'Scan device info';
 
   @override

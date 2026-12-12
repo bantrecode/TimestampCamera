@@ -34,6 +34,7 @@ class AppSettings {
     this.touchToShoot = false,
     this.shutterSound = true,
     this.ntpEnabled = false,
+    this.scanAfterCapture = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -60,6 +61,7 @@ class AppSettings {
       touchToShoot: (j['touchToShoot'] as bool?) ?? d.touchToShoot,
       shutterSound: (j['shutterSound'] as bool?) ?? d.shutterSound,
       ntpEnabled: (j['ntpEnabled'] as bool?) ?? d.ntpEnabled,
+      scanAfterCapture: (j['scanAfterCapture'] as bool?) ?? d.scanAfterCapture,
     );
   }
 
@@ -104,6 +106,9 @@ class AppSettings {
   /// Correct timestamps with network time (fetched in the background).
   final bool ntpEnabled;
 
+  /// After each photo, open the device-scan screen (serial / MAC / model to Excel).
+  final bool scanAfterCapture;
+
   AppSettings copyWith({
     PhotoQuality? quality,
     PhotoFormat? format,
@@ -124,6 +129,7 @@ class AppSettings {
     bool? touchToShoot,
     bool? shutterSound,
     bool? ntpEnabled,
+    bool? scanAfterCapture,
   }) =>
       AppSettings(
         quality: quality ?? this.quality,
@@ -145,6 +151,7 @@ class AppSettings {
         touchToShoot: touchToShoot ?? this.touchToShoot,
         shutterSound: shutterSound ?? this.shutterSound,
         ntpEnabled: ntpEnabled ?? this.ntpEnabled,
+        scanAfterCapture: scanAfterCapture ?? this.scanAfterCapture,
       );
 
   Map<String, dynamic> toJson() => {
@@ -167,5 +174,6 @@ class AppSettings {
         'touchToShoot': touchToShoot,
         'shutterSound': shutterSound,
         'ntpEnabled': ntpEnabled,
+        'scanAfterCapture': scanAfterCapture,
       };
 }

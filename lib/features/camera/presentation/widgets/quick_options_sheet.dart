@@ -48,6 +48,7 @@ class _QuickOptions extends ConsumerWidget {
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l.shutterSound), value: s.shutterSound, onChanged: (v) => n.update((x) => x.copyWith(shutterSound: v))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l.captureWhenSteady), value: s.captureWhenSteady, onChanged: (v) => n.update((x) => x.copyWith(captureWhenSteady: v))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l.grid), value: s.grid, onChanged: (v) => n.update((x) => x.copyWith(grid: v))),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l.scanAfterCapture), value: s.scanAfterCapture, onChanged: (v) => n.update((x) => x.copyWith(scanAfterCapture: v))),
         ]),
       ),
     );

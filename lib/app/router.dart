@@ -23,6 +23,13 @@ abstract final class AppRoutes {
   static const scan = '/scan';
 }
 
+/// Arguments for the device-scan screen. [continuous] returns to the camera after adding a row.
+class ScanArgs {
+  const ScanArgs(this.record, {this.continuous = false});
+  final PhotoRecord record;
+  final bool continuous;
+}
+
 /// Arguments for [PhotoViewScreen].
 class ViewArgs {
   const ViewArgs({required this.record, this.blurry = false, this.lowLight = false, this.justCaptured = false, this.saved = false});
@@ -45,7 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: AppRoutes.watermark, builder: (_, _) => const WatermarkEditorScreen()),
       GoRoute(path: AppRoutes.about, builder: (_, _) => const AboutScreen()),
-      GoRoute(path: AppRoutes.scan, builder: (_, s) => ScanInfoScreen(record: s.extra! as PhotoRecord)),
+      GoRoute(path: AppRoutes.scan, builder: (_, s) => ScanInfoScreen(args: s.extra! as ScanArgs)),
     ],
   );
 });

@@ -90,8 +90,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final r = await vm.capture(noLocationText: l.noLocation, locale: locale);
     if (!mounted || r == null) return;
     r.when(
-      ok: (report) => context.push(AppRoutes.view,
-          extra: ViewArgs(record: report.outcome.record, blurry: report.outcome.blurry, lowLight: report.outcome.lowLight, justCaptured: true, saved: report.saved)),
+      ok: (report) {
+        final o = report.outcome;
+        if (ref.read(settingsProvider).scanAfterCapture) {
+          context.push(AppRoutes.scan, extra: ScanArgs(o.record, continuous: true));
+        } else {
+          context.push(AppRoutes.view, extra: ViewArgs(record: o.record, blurry: o.blurry, lowLight: o.lowLight, justCaptured: true, saved: report.saved));
+        }
+      },
       err: (f) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failureText(l, f)))),
     );
   }

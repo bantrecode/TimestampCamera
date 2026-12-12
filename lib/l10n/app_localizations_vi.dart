@@ -488,6 +488,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get scanAfterCapture => 'Quét thông tin sau khi chụp';
+
+  @override
+  String get skipScan => 'Bỏ qua';
+
+  @override
+  String get addAndNext => 'Thêm và chụp tiếp';
+
+  @override
   String get scanInfo => 'Quét thông tin thiết bị';
 
   @override

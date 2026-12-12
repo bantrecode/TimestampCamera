@@ -13,16 +13,18 @@ class DeviceEntry {
   });
 
   factory DeviceEntry.fromJson(Map<String, dynamic> j) => DeviceEntry(
-        takenAt: DateTime.tryParse((j['takenAt'] as String?) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
-        serial: (j['serial'] as String?) ?? '',
-        mac: (j['mac'] as String?) ?? '',
-        model: (j['model'] as String?) ?? '',
-        note: (j['note'] as String?) ?? '',
-        latitude: (j['latitude'] as num?)?.toDouble(),
-        longitude: (j['longitude'] as num?)?.toDouble(),
-        address: (j['address'] as String?) ?? '',
-        photoName: (j['photoName'] as String?) ?? '',
-      );
+    takenAt:
+        DateTime.tryParse((j['takenAt'] as String?) ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    serial: (j['serial'] as String?) ?? '',
+    mac: (j['mac'] as String?) ?? '',
+    model: (j['model'] as String?) ?? '',
+    note: (j['note'] as String?) ?? '',
+    latitude: (j['latitude'] as num?)?.toDouble(),
+    longitude: (j['longitude'] as num?)?.toDouble(),
+    address: (j['address'] as String?) ?? '',
+    photoName: (j['photoName'] as String?) ?? '',
+  );
 
   final DateTime takenAt;
   final String serial;
@@ -35,14 +37,14 @@ class DeviceEntry {
   final String photoName;
 
   Map<String, dynamic> toJson() => {
-        'takenAt': takenAt.toIso8601String(),
-        'serial': serial,
-        'mac': mac,
-        'model': model,
-        'note': note,
-        'latitude': latitude,
-        'longitude': longitude,
-        'address': address,
-        'photoName': photoName,
-      };
+    'takenAt': takenAt.toIso8601String(),
+    'serial': serial,
+    'mac': mac,
+    'model': model,
+    'note': note,
+    'latitude': latitude,
+    'longitude': longitude,
+    'address': address,
+    'photoName': photoName,
+  };
 }

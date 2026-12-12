@@ -1010,6 +1010,24 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @scanAfterCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan device info after each photo'**
+  String get scanAfterCapture;
+
+  /// No description provided for @skipScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skipScan;
+
+  /// No description provided for @addAndNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and shoot next'**
+  String get addAndNext;
+
   /// No description provided for @scanInfo.
   ///
   /// In en, this message translates to:

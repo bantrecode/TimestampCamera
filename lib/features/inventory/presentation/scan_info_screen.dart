@@ -2,12 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/providers.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../gallery/domain/entities/photo_record.dart';
+import '../../../app/router.dart';
 import '../data/device_log_store.dart';
 import '../data/text_ocr.dart';
 import '../domain/device_entry.dart';
@@ -16,8 +17,8 @@ import '../domain/device_info_parser.dart';
 /// Reads serial / MAC / model off a photographed label, lets the user correct
 /// them, then appends a row to the project's Excel log.
 class ScanInfoScreen extends ConsumerStatefulWidget {
-  const ScanInfoScreen({super.key, required this.record});
-  final PhotoRecord record;
+  const ScanInfoScreen({super.key, required this.args});
+  final ScanArgs args;
 
   @override
   ConsumerState<ScanInfoScreen> createState() => _ScanInfoScreenState();
@@ -57,7 +58,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
 
   Future<void> _scan() async {
     setState(() => _scanning = true);
-    final r = widget.record;
+    final r = widget.args.record;
     // The unstamped original has no watermark text to confuse the parser.
     final orig = r.originalPath;
     final path = (orig != null && File(orig).existsSync()) ? orig : r.path;
@@ -95,7 +96,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
 
   Future<void> _add() async {
     final l = AppLocalizations.of(context)!;
-    final r = widget.record;
+    final r = widget.args.record;
     final serial = _serial.text.trim();
     final dup =
         serial.isNotEmpty &&
@@ -127,6 +128,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
         ),
       ),
     );
+    if (widget.args.continuous) context.pop();
   }
 
   Future<void> _share() async {
@@ -186,7 +188,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
                   child: SizedBox(
                     height: 180,
                     child: Image.file(
-                      File(widget.record.path),
+                      File(widget.args.record.path),
                       fit: BoxFit.cover,
                       cacheWidth: 800,
                     ),
@@ -205,8 +207,15 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
                 FilledButton.icon(
                   onPressed: _add,
                   icon: const Icon(Icons.table_chart_outlined),
-                  label: Text(l.addToExcel),
+                  label: Text(
+                    widget.args.continuous ? l.addAndNext : l.addToExcel,
+                  ),
                 ),
+                if (widget.args.continuous)
+                  TextButton(
+                    onPressed: () => context.pop(),
+                    child: Text(l.skipScan),
+                  ),
                 const SizedBox(height: 8),
                 Row(
                   children: [

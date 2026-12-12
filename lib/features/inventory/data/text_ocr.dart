@@ -13,7 +13,11 @@ class TextOcr {
   /// Reads all text from [imagePath]. Photos larger than [_maxSide] are decoded
   /// at reduced size first so a 50 MP capture does not exhaust memory; label
   /// text stays legible at this size. [width]/[height] are the stored photo size.
-  Future<({String text, List<String> barcodes})> recognize(String imagePath, {required int width, required int height}) async {
+  Future<({String text, List<String> barcodes})> recognize(
+    String imagePath, {
+    required int width,
+    required int height,
+  }) async {
     final small = await _downscale(imagePath, width, height);
     final input = InputImage.fromFilePath(small ?? imagePath);
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
@@ -53,12 +57,21 @@ class TextOcr {
     try {
       final bytes = await File(path).readAsBytes();
       final scale = _maxSide / longest;
-      codec = await ui.instantiateImageCodec(bytes, targetWidth: (width * scale).round(), targetHeight: (height * scale).round());
+      codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: (width * scale).round(),
+        targetHeight: (height * scale).round(),
+      );
       final img = (await codec.getNextFrame()).image;
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
       img.dispose();
       if (data == null) return null;
-      final out = File(p.join((await getTemporaryDirectory()).path, 'ocr_${DateTime.now().microsecondsSinceEpoch}.png'));
+      final out = File(
+        p.join(
+          (await getTemporaryDirectory()).path,
+          'ocr_${DateTime.now().microsecondsSinceEpoch}.png',
+        ),
+      );
       await out.writeAsBytes(data.buffer.asUint8List(), flush: true);
       return out.path;
     } catch (_) {

@@ -16,10 +16,21 @@ class DeviceInfo {
 class DeviceInfoParser {
   const DeviceInfoParser._();
 
-  static final _macStrict = RegExp(r'(?<![0-9A-Fa-f])([0-9A-Fa-f]{2}([:\-.]?)(?:[0-9A-Fa-f]{2}\2){4}[0-9A-Fa-f]{2})(?![0-9A-Fa-f])');
-  static final _macLabel = RegExp(r'\bMAC(?:\s*(?:ID|ADDR(?:ESS)?|ADD))?\b\s*[:：#.\-]?\s*(.*)$', caseSensitive: false);
-  static final _serialLabel = RegExp(r'(?:\bS\s*[/\\.]?\s*N\b|\bSERIAL(?:\s*(?:NO|NUMBER|NUM|#))?\b|\bSER\.?\s*NO\b)\s*[:：#.\-]?\s*(.*)$', caseSensitive: false);
-  static final _modelLabel = RegExp(r'(?:\bMODEL(?:\s*(?:NO|NAME|NUMBER|#))?\b|\bP\s*[/\\]\s*N\b|\bPART\s*(?:NO|NUMBER)\b|\bTYPE\b)\s*[:：#.\-]?\s*(.*)$', caseSensitive: false);
+  static final _macStrict = RegExp(
+    r'(?<![0-9A-Fa-f])([0-9A-Fa-f]{2}([:\-.]?)(?:[0-9A-Fa-f]{2}\2){4}[0-9A-Fa-f]{2})(?![0-9A-Fa-f])',
+  );
+  static final _macLabel = RegExp(
+    r'\bMAC(?:\s*(?:ID|ADDR(?:ESS)?|ADD))?\b\s*[:：#.\-]?\s*(.*)$',
+    caseSensitive: false,
+  );
+  static final _serialLabel = RegExp(
+    r'(?:\bS\s*[/\\.]?\s*N\b|\bSERIAL(?:\s*(?:NO|NUMBER|NUM|#))?\b|\bSER\.?\s*NO\b)\s*[:：#.\-]?\s*(.*)$',
+    caseSensitive: false,
+  );
+  static final _modelLabel = RegExp(
+    r'(?:\bMODEL(?:\s*(?:NO|NAME|NUMBER|#))?\b|\bP\s*[/\\]\s*N\b|\bPART\s*(?:NO|NUMBER)\b|\bTYPE\b)\s*[:：#.\-]?\s*(.*)$',
+    caseSensitive: false,
+  );
 
   static DeviceInfo parse(String text) {
     final lines = [
@@ -48,10 +59,16 @@ class DeviceInfoParser {
       }
       final labelled = parse(code);
       if (labelled.mac.isNotEmpty && mac.isEmpty) mac = labelled.mac;
-      if (labelled.serial.isNotEmpty && serial.isEmpty) serial = labelled.serial;
+      if (labelled.serial.isNotEmpty && serial.isEmpty) {
+        serial = labelled.serial;
+      }
       if (labelled.model.isNotEmpty && model.isEmpty) model = labelled.model;
       // A bare alphanumeric code is most likely the serial number.
-      if (labelled.serial.isEmpty && serial.isEmpty && RegExp(r'^[A-Za-z0-9\-_/.]{6,40}$').hasMatch(code)) serial = code;
+      if (labelled.serial.isEmpty &&
+          serial.isEmpty &&
+          RegExp(r'^[A-Za-z0-9\-_/.]{6,40}$').hasMatch(code)) {
+        serial = code;
+      }
     }
     return DeviceInfo(
       serial: serial.isNotEmpty ? serial : ocr.serial,
@@ -72,7 +89,8 @@ class DeviceInfoParser {
     for (var i = 0; i < lines.length; i++) {
       final m = _macLabel.firstMatch(lines[i]);
       if (m == null) continue;
-      final tail = '${m.group(1) ?? ''} ${i + 1 < lines.length ? lines[i + 1] : ''}';
+      final tail =
+          '${m.group(1) ?? ''} ${i + 1 < lines.length ? lines[i + 1] : ''}';
       final found = _firstMac(tail);
       if (found.isNotEmpty) return found;
     }
@@ -85,14 +103,21 @@ class DeviceInfoParser {
     if (m != null) return normalizeMac(m.group(1)!);
     // Letter O instead of zero is the commonest OCR slip inside hex.
     final fixed = s.replaceAllMapped(
-      RegExp(r'[0-9A-FOo]{2}(?:[:\-.][0-9A-FOo]{2}){5}|[0-9A-FOo]{12}', caseSensitive: false),
+      RegExp(
+        r'[0-9A-FOo]{2}(?:[:\-.][0-9A-FOo]{2}){5}|[0-9A-FOo]{12}',
+        caseSensitive: false,
+      ),
       (m) => m[0]!.replaceAll(RegExp('[Oo]'), '0'),
     );
     final f = _macStrict.firstMatch(fixed);
     return f == null ? '' : normalizeMac(f.group(1)!);
   }
 
-  static String _labelled(List<String> lines, RegExp label, String Function(String) clean) {
+  static String _labelled(
+    List<String> lines,
+    RegExp label,
+    String Function(String) clean,
+  ) {
     for (var i = 0; i < lines.length; i++) {
       final m = label.firstMatch(lines[i]);
       if (m == null) continue;
