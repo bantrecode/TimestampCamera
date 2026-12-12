@@ -1124,6 +1124,12 @@ abstract class AppLocalizations {
   /// **'Scan device info'**
   String get scanInfo;
 
+  /// No description provided for @scanInfoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan device'**
+  String get scanInfoShort;
+
   /// No description provided for @scanning.
   ///
   /// In en, this message translates to:

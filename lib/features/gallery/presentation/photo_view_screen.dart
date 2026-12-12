@@ -140,11 +140,11 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
             child: Container(
               color: Colors.black87,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Action(icon: _saved ? Icons.check_circle : Icons.download, label: _saved ? l.saved : l.save, onTap: _save),
                   _Action(icon: Icons.share, label: l.share, onTap: _share),
-                  if (!rec.isVideo) _Action(icon: Icons.document_scanner_outlined, label: l.scanInfo, onTap: () => context.push(AppRoutes.scan, extra: ScanArgs(rec))),
+                  if (!rec.isVideo) _Action(icon: Icons.document_scanner_outlined, label: l.scanInfoShort, onTap: () => context.push(AppRoutes.scan, extra: ScanArgs(rec))),
                   _Action(icon: Icons.drive_file_rename_outline, label: l.rename, onTap: _rename),
                   _Action(icon: Icons.delete_outline, label: l.delete, onTap: _delete),
                   if (a.justCaptured) _Action(icon: Icons.camera_alt, label: l.retake, onTap: () => context.pop()),
@@ -172,15 +172,19 @@ class _Action extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: Colors.white),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
-          ]),
+  // Expanded: every action gets an equal share of the bar, so any number of
+  // actions and long labels wrap instead of running off the screen.
+  Widget build(BuildContext context) => Expanded(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: Colors.white),
+              const SizedBox(height: 2),
+              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.15)),
+            ]),
+          ),
         ),
       );
 }

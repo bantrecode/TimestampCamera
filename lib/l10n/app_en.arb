@@ -178,6 +178,7 @@
   "skipScan": "Skip",
   "addAndNext": "Add and shoot next",
   "scanInfo": "Scan device info",
+  "scanInfoShort": "Scan device",
   "scanning": "Reading text from the photo...",
   "serialNumber": "Serial number (S/N)",
   "macAddress": "MAC address",

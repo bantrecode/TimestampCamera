@@ -221,6 +221,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
           left: 12,
           right: 12,
           child: Row(children: [
+            // Left group shrinks to fit on narrow screens instead of overflowing.
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(children: [
             GlassButton(icon: flashIcon(ui.flash), tooltip: l.flash, active: ui.flash != FlashSetting.off, onTap: vm.cycleFlash),
             const SizedBox(width: 8),
             GlassButton(
@@ -242,10 +249,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
               icon: Icons.aspect_ratio_rounded,
               tooltip: l.aspectRatio,
               active: settings.aspect != FrameAspect.r3x4,
-              label: settings.aspect.label,
               onTap: ui.recording || ui.processing ? null : () => showQuickOptions(context),
             ),
-            const Spacer(),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             GlassButton(icon: Icons.tune_rounded, tooltip: l.quickOptions, onTap: () => showQuickOptions(context)),
             const SizedBox(width: 8),
             GlassButton(icon: Icons.settings_rounded, tooltip: l.settings, onTap: () => _openAndRestart(AppRoutes.settings)),

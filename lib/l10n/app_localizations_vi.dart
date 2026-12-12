@@ -555,6 +555,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get scanInfo => 'Quét thông tin thiết bị';
 
   @override
+  String get scanInfoShort => 'Quét thiết bị';
+
+  @override
   String get scanning => 'Đang đọc chữ trên ảnh...';
 
   @override

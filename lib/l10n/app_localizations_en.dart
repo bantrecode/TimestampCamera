@@ -556,6 +556,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanInfo => 'Scan device info';
 
   @override
+  String get scanInfoShort => 'Scan device';
+
+  @override
   String get scanning => 'Reading text from the photo...';
 
   @override
