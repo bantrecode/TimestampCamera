@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../app/providers.dart';
+import '../../../app/router.dart';
 import '../data/device_log_store.dart';
 import '../data/inventory_pdf_builder.dart';
 
@@ -107,21 +109,51 @@ class _DeviceLogsScreenState extends ConsumerState<DeviceLogsScreen> {
         builder: (context, snap) {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final logs = snap.data!;
-          if (logs.isEmpty) return Center(child: Text(l.noDeviceLogs));
-          return ListView.separated(
+          if (logs.isEmpty) {
+            final cs = Theme.of(context).colorScheme;
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.table_chart_outlined, size: 72, color: cs.outline),
+                  const SizedBox(height: 16),
+                  Text(l.noDeviceLogs, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
+                ]),
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
             itemCount: logs.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, i) {
               final log = logs[i];
-              return ListTile(
-                leading: const Icon(Icons.table_chart_outlined),
-                title: Text('${log.name}.xlsx'),
-                subtitle: Text('${l.rowsCount(log.rows)}  ·  ${fmt.format(log.modified)}'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(icon: const Icon(Icons.share), tooltip: l.shareExcel, onPressed: log.rows == 0 ? null : () => _share(log)),
-                  IconButton(icon: const Icon(Icons.picture_as_pdf_outlined), tooltip: l.exportInventoryPdf, onPressed: log.rows == 0 ? null : () => _pdf(log)),
-                  IconButton(icon: const Icon(Icons.delete_outline), tooltip: l.delete, onPressed: () => _delete(log)),
-                ]),
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => context.push(AppRoutes.deviceLogDetail, extra: log.name).then((_) => _reload()),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        const Icon(Icons.table_chart_outlined, color: Colors.green),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${log.name}.xlsx', style: Theme.of(context).textTheme.titleMedium, overflow: TextOverflow.ellipsis),
+                            Text('${l.rowsCount(log.rows)}  ·  ${fmt.format(log.modified)}', style: Theme.of(context).textTheme.bodySmall),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ]),
+                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        IconButton(icon: const Icon(Icons.share), tooltip: l.shareExcel, onPressed: log.rows == 0 ? null : () => _share(log)),
+                        IconButton(icon: const Icon(Icons.picture_as_pdf_outlined), tooltip: l.exportInventoryPdf, onPressed: log.rows == 0 ? null : () => _pdf(log)),
+                        IconButton(icon: const Icon(Icons.delete_outline), tooltip: l.delete, onPressed: () => _delete(log)),
+                      ]),
+                    ]),
+                  ),
+                ),
               );
             },
           );
