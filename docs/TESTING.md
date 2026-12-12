@@ -48,6 +48,10 @@
 - [ ] Preview framing matches the recorded video (16:9). The emulator only offers a 4:3 preview, so check this on a real device.
 - [ ] Clip appears in the system gallery album "TimestampCamera" and opens in other apps; share via Zalo/Messenger keeps the watermark.
 
+## Frame ratio checklist (iOS)
+
+Photos are center-cropped after capture (`cropPhoto`, Core Image + ImageIO) and videos after recording (`cropVideo`, AVAssetExportSession). Written without a compiler. On a Mac: check that each ratio (3:4, 4:5, 1:1, 16:9, 21:9, 9:16) gives a photo and a video framed like the preview, that EXIF/GPS survive the photo crop, and that the cropped video keeps audio and orientation.
+
 ## Video checklist (iOS, on a Mac and a real iPhone)
 
 The iOS video code (`NativeCameraPlugin.swift`, section "Video") was written without a compiler. Expect to fix compile errors first.

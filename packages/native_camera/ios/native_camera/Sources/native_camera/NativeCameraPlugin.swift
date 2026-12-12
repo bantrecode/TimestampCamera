@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Flutter
 import ImageIO
 import UIKit
@@ -36,6 +37,102 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
     private var audioInput: AVCaptureDeviceInput?
     private var videoMode = false
     private var recordResult: FlutterResult?
+
+    /// Output frame ratio (width:height, upright). Photos are center-cropped to it
+    /// after capture; videos after recording. 3:4 is the full still frame.
+    private var aspectW = 3
+    private var aspectH = 4
+    private var aspectRatio: CGFloat { CGFloat(aspectW) / CGFloat(aspectH) }
+
+    /// Largest even-sized centered rect of ratio [aspectRatio] inside [size], or nil
+    /// when [size] already has (nearly) that ratio.
+    private func centerCrop(of size: CGSize) -> CGRect? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let r = aspectRatio
+        if abs(size.width / size.height - r) < 0.002 { return nil }
+        var w = size.width, h = size.height
+        if w / h > r { w = h * r } else { h = w / r }
+        w = floor(w / 2) * 2
+        h = floor(h / 2) * 2
+        return CGRect(x: floor((size.width - w) / 4) * 2, y: floor((size.height - h) / 4) * 2, width: w, height: h)
+    }
+
+    /// Re-encodes the photo at [url] cropped to the chosen ratio, keeping metadata.
+    private func cropPhoto(at url: URL) throws {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              var props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        else { return }
+        // applyOrientationProperty gives an upright image, so the crop is in display space.
+        guard let ci = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]),
+              let rect = centerCrop(of: ci.extent.size)
+        else { return }
+        let cropped = ci.cropped(to: rect.offsetBy(dx: ci.extent.minX, dy: ci.extent.minY))
+        let context = CIContext(options: [.cacheIntermediates: false])
+        guard let cg = context.createCGImage(cropped, from: cropped.extent) else {
+            throw NSError(domain: "native_camera", code: 1, userInfo: [NSLocalizedDescriptionKey: "crop_failed"])
+        }
+        // Pixels are now upright; drop size/orientation entries that no longer apply.
+        props[kCGImagePropertyOrientation] = 1
+        props[kCGImagePropertyPixelWidth] = nil
+        props[kCGImagePropertyPixelHeight] = nil
+        if var tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            tiff[kCGImagePropertyTIFFOrientation] = 1
+            props[kCGImagePropertyTIFFDictionary] = tiff
+        }
+        let isHeic = url.pathExtension.lowercased() == "heic"
+        props[kCGImageDestinationLossyCompressionQuality] = 0.97
+        let tmp = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + "." + url.pathExtension)
+        guard let dest = CGImageDestinationCreateWithURL(tmp as CFURL, (isHeic ? "public.heic" : "public.jpeg") as CFString, 1, nil) else {
+            throw NSError(domain: "native_camera", code: 2, userInfo: [NSLocalizedDescriptionKey: "crop_failed"])
+        }
+        CGImageDestinationAddImage(dest, cg, props as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else {
+            try? FileManager.default.removeItem(at: tmp)
+            throw NSError(domain: "native_camera", code: 3, userInfo: [NSLocalizedDescriptionKey: "crop_failed"])
+        }
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.moveItem(at: tmp, to: url)
+    }
+
+    /// Crops a recorded video to the chosen ratio (re-encode). Calls [done] with the
+    /// file to use: the cropped one on success, the untouched original otherwise.
+    private func cropVideo(at url: URL, done: @escaping (URL) -> Void) {
+        let asset = AVURLAsset(url: url)
+        guard let track = asset.tracks(withMediaType: .video).first else { done(url); return }
+        let t = track.preferredTransform
+        let upright = CGRect(origin: .zero, size: track.naturalSize).applying(t)
+        guard let rect = centerCrop(of: upright.size) else { done(url); return }
+        let comp = AVMutableVideoComposition()
+        comp.renderSize = rect.size
+        let fps = track.nominalFrameRate > 0 ? Int32(track.nominalFrameRate.rounded()) : 30
+        comp.frameDuration = CMTime(value: 1, timescale: fps)
+        let inst = AVMutableVideoCompositionInstruction()
+        inst.timeRange = CMTimeRange(start: .zero, duration: asset.duration)
+        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+        layer.setTransform(
+            t.concatenating(CGAffineTransform(translationX: -(upright.minX + rect.minX), y: -(upright.minY + rect.minY))),
+            at: .zero)
+        inst.layerInstructions = [layer]
+        comp.instructions = [inst]
+        guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality) else { done(url); return }
+        let tmp = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".mp4")
+        export.outputURL = tmp
+        export.outputFileType = .mp4
+        export.videoComposition = comp
+        export.shouldOptimizeForNetworkUse = false
+        export.exportAsynchronously {
+            if export.status == .completed {
+                try? FileManager.default.removeItem(at: url)
+                let final = url.deletingPathExtension().appendingPathExtension("mp4")
+                if (try? FileManager.default.moveItem(at: tmp, to: final)) != nil {
+                    done(final)
+                    return
+                }
+            }
+            try? FileManager.default.removeItem(at: tmp)
+            done(url)
+        }
+    }
 
     init(registrar: FlutterPluginRegistrar) {
         self.registrar = registrar
@@ -91,8 +188,10 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         case "capture": capture(args, result)
         case "applyWatermark": applyWatermark(args, result)
         case "setMode": setMode(args["mode"] as? String ?? "photo", result)
-        // Frame ratio crop is Android-only for now; iOS keeps the full 4:3 frame.
-        case "setAspect": result(nil)
+        case "setAspect":
+            aspectW = max(1, args["w"] as? Int ?? 3)
+            aspectH = max(1, args["h"] as? Int ?? 4)
+            result(nil)
         case "startRecording": startRecording(args, result)
         case "stopRecording": stopRecording(result)
         case "applyVideoWatermark": applyVideoWatermark(args, result)
@@ -428,6 +527,7 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         }
         do {
             try data.write(to: url, options: .atomic)
+            try cropPhoto(at: url)
             reply?(describe(url))
         } catch {
             reply?(FlutterError(code: "save_failed", message: error.localizedDescription, details: nil))
@@ -768,7 +868,11 @@ extension NativeCameraPlugin {
             reply?(FlutterError(code: "record_too_short", message: "record_too_short", details: nil))
             return
         }
-        reply?(info)
+        cropVideo(at: outputFileURL) { [weak self] finalURL in
+            DispatchQueue.main.async {
+                reply?(finalURL == outputFileURL ? info : (self?.describeVideo(finalURL) ?? info))
+            }
+        }
     }
 
     /// Upright size, duration and byte size of a video file.

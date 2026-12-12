@@ -130,7 +130,9 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final loc = ref.watch(locationStreamProvider).value;
     final fullAspect = CameraPreviewTexture.aspectOf(ui.status);
     // Full frame for 3:4, otherwise the center crop that will be saved.
-    final cropAspect = settings.aspect == FrameAspect.r3x4 ? null : settings.aspect.ratio;
+    // iOS records video 9:16 (1080p preset), so there even 3:4 is a crop.
+    final fullIsPortraitVideo = Platform.isIOS && ui.mode == CaptureMode.video;
+    final cropAspect = settings.aspect == FrameAspect.r3x4 && !fullIsPortraitVideo ? null : settings.aspect.ratio;
     final aspect = cropAspect ?? fullAspect;
     final padding = MediaQuery.paddingOf(context);
 
