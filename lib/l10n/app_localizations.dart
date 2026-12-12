@@ -884,6 +884,12 @@ abstract class AppLocalizations {
   /// **'Could not rename'**
   String get renameFailed;
 
+  /// No description provided for @aspectRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame ratio'**
+  String get aspectRatio;
+
   /// No description provided for @timer.
   ///
   /// In en, this message translates to:

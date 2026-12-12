@@ -20,6 +20,9 @@ abstract class CameraRepository {
 
   /// Rebinds the camera for stills or video.
   Future<Result<void>> setMode(CaptureMode mode);
+
+  /// Sets the output frame ratio (width:height) of photos and videos.
+  Future<Result<void>> setAspect(int width, int height);
   Future<Result<void>> startRecording({required bool audio});
   Future<Result<VideoClip>> stopRecording();
 

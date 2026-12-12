@@ -131,6 +131,7 @@
   "fileNameLabel": "Tên file",
   "renamed": "Đã đổi tên",
   "renameFailed": "Không đổi tên được",
+  "aspectRatio": "Tỷ lệ khung hình",
   "timer": "Hẹn giờ",
   "off": "Tắt",
   "quickOptions": "Tùy chọn nhanh",

@@ -84,6 +84,10 @@ class MethodChannelNativeCamera implements NativeCamera {
       _guard(() => _method.invokeMethod('setMode', {'mode': mode.name}));
 
   @override
+  Future<void> setAspect(int width, int height) =>
+      _guard(() => _method.invokeMethod('setAspect', {'w': width, 'h': height}));
+
+  @override
   Future<void> startRecording({String? outputDir, bool audio = true}) => _guard(
       () => _method.invokeMethod('startRecording', {'outputDir': outputDir, 'audio': audio}));
 

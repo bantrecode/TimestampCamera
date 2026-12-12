@@ -134,6 +134,7 @@
   "fileNameLabel": "File name",
   "renamed": "Renamed",
   "renameFailed": "Could not rename",
+  "aspectRatio": "Frame ratio",
   "timer": "Timer",
   "off": "Off",
   "quickOptions": "Quick options",

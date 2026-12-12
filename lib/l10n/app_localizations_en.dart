@@ -424,6 +424,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get renameFailed => 'Could not rename';
 
   @override
+  String get aspectRatio => 'Frame ratio';
+
+  @override
   String get timer => 'Timer';
 
   @override

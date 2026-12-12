@@ -91,6 +91,8 @@ public class NativeCameraPlugin: NSObject, FlutterPlugin, FlutterTexture, Flutte
         case "capture": capture(args, result)
         case "applyWatermark": applyWatermark(args, result)
         case "setMode": setMode(args["mode"] as? String ?? "photo", result)
+        // Frame ratio crop is Android-only for now; iOS keeps the full 4:3 frame.
+        case "setAspect": result(nil)
         case "startRecording": startRecording(args, result)
         case "stopRecording": stopRecording(result)
         case "applyVideoWatermark": applyVideoWatermark(args, result)

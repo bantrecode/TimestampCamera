@@ -39,6 +39,7 @@ class _QuickOptions extends ConsumerWidget {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: Text(l.profiles, style: Theme.of(context).textTheme.titleSmall)),
           const Padding(padding: EdgeInsets.only(bottom: 8), child: SizedBox(height: 48, child: ProfileBar())),
+          chips<FrameAspect>(l.aspectRatio, [for (final a in FrameAspect.values) (a, a.label)], s.aspect, (v) => n.update((x) => x.copyWith(aspect: v))),
           chips<int>(l.timer, [(0, l.off), (3, '3s'), (5, '5s'), (10, '10s')], s.timerSeconds, (v) => n.update((x) => x.copyWith(timerSeconds: v, intervalSeconds: v > 0 ? 0 : x.intervalSeconds))),
           chips<int>(l.intervalShooting, [(0, l.off), (5, '5s'), (10, '10s'), (30, '30s'), (60, '60s')], s.intervalSeconds, (v) => n.update((x) => x.copyWith(intervalSeconds: v, timerSeconds: v > 0 ? 0 : x.timerSeconds))),
           chips<BurstMode>(l.burst, [(BurstMode.off, l.burstOff), (BurstMode.auto, l.burstAuto), (BurstMode.on, l.burstOn)], s.burst, (v) => n.update((x) => x.copyWith(burst: v))),

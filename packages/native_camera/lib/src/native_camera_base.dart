@@ -24,6 +24,10 @@ abstract class NativeCamera {
   /// keeps the maximum still resolution; video mode records 16:9.
   Future<void> setMode(CaptureMode mode);
 
+  /// Sets the output frame ratio (width:height, upright) for photos and
+  /// videos, e.g. 3:4 (full frame), 1:1, 16:9. Android only for now.
+  Future<void> setAspect(int width, int height);
+
   /// Starts recording a video into [outputDir] (app cache when null).
   Future<void> startRecording({String? outputDir, bool audio = true});
 

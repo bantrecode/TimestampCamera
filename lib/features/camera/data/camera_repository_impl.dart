@@ -106,6 +106,10 @@ class CameraRepositoryImpl implements CameraRepository {
       guardResult(() => _native.setMode(nc.CaptureMode.values.byName(mode.name)), code: FailureCode.cameraBusy);
 
   @override
+  Future<Result<void>> setAspect(int width, int height) =>
+      guardResult(() => _native.setAspect(width, height), code: FailureCode.cameraBusy);
+
+  @override
   Future<Result<void>> startRecording({required bool audio}) => guardResult(() async {
         final dir = await _cacheDir();
         await _native.startRecording(outputDir: dir, audio: audio);

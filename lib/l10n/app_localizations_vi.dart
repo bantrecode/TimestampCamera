@@ -423,6 +423,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get renameFailed => 'Không đổi tên được';
 
   @override
+  String get aspectRatio => 'Tỷ lệ khung hình';
+
+  @override
   String get timer => 'Hẹn giờ';
 
   @override

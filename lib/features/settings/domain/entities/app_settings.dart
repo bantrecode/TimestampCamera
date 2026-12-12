@@ -4,6 +4,23 @@ enum PhotoFormat { jpeg, heic }
 
 enum BurstMode { off, auto, on }
 
+/// Output frame ratio (width:height, upright) of photos and videos.
+/// [r3x4] is the full sensor frame; the others are center crops of it.
+enum FrameAspect {
+  r3x4(3, 4, '3:4'),
+  r4x5(4, 5, '4:5'),
+  r1x1(1, 1, '1:1'),
+  r16x9(16, 9, '16:9'),
+  r21x9(21, 9, '21:9'),
+  r9x16(9, 16, '9:16');
+
+  const FrameAspect(this.width, this.height, this.label);
+  final int width;
+  final int height;
+  final String label;
+  double get ratio => width / height;
+}
+
 /// How saved files are named.
 enum FileNameMode {
   /// PREFIX_20261210_001530_001.jpg
@@ -36,6 +53,7 @@ class AppSettings {
     this.ntpEnabled = false,
     this.scanAfterCapture = false,
     this.minimapOnline = false,
+    this.aspect = FrameAspect.r3x4,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -64,6 +82,7 @@ class AppSettings {
       ntpEnabled: (j['ntpEnabled'] as bool?) ?? d.ntpEnabled,
       scanAfterCapture: (j['scanAfterCapture'] as bool?) ?? d.scanAfterCapture,
       minimapOnline: (j['minimapOnline'] as bool?) ?? d.minimapOnline,
+      aspect: pick(FrameAspect.values, j['aspect'], d.aspect),
     );
   }
 
@@ -114,6 +133,9 @@ class AppSettings {
   /// Download map tiles from OpenStreetMap in the background (never while capturing).
   final bool minimapOnline;
 
+  /// Frame ratio of saved photos and videos.
+  final FrameAspect aspect;
+
   AppSettings copyWith({
     PhotoQuality? quality,
     PhotoFormat? format,
@@ -136,6 +158,7 @@ class AppSettings {
     bool? ntpEnabled,
     bool? scanAfterCapture,
     bool? minimapOnline,
+    FrameAspect? aspect,
   }) =>
       AppSettings(
         quality: quality ?? this.quality,
@@ -159,6 +182,7 @@ class AppSettings {
         ntpEnabled: ntpEnabled ?? this.ntpEnabled,
         scanAfterCapture: scanAfterCapture ?? this.scanAfterCapture,
         minimapOnline: minimapOnline ?? this.minimapOnline,
+        aspect: aspect ?? this.aspect,
       );
 
   Map<String, dynamic> toJson() => {
@@ -183,5 +207,6 @@ class AppSettings {
         'ntpEnabled': ntpEnabled,
         'scanAfterCapture': scanAfterCapture,
         'minimapOnline': minimapOnline,
+        'aspect': aspect.name,
       };
 }

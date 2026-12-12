@@ -9,6 +9,7 @@ import '../../../app/providers.dart';
 import '../../../core/result/result.dart';
 import '../../gallery/domain/entities/photo_record.dart';
 import '../../location/domain/entities/location_info.dart';
+import '../../settings/domain/entities/app_settings.dart';
 import '../domain/entities/camera_entities.dart';
 import '../domain/usecases/capture_photo.dart';
 
@@ -151,6 +152,8 @@ class CameraViewModel extends Notifier<CameraUiState> {
     }
     // The native side always starts in photo mode; restore the chosen mode.
     if (state.mode == CaptureMode.video) await repo.setMode(CaptureMode.video);
+    _appliedAspect = null; // native restarts at 3:4
+    await applyAspect(settings.aspect);
     final lenses = await repo.lenses();
     state = state.copyWith(phase: CameraPhase.ready, lenses: lenses.valueOrNull ?? const []);
   }
@@ -171,6 +174,18 @@ class CameraViewModel extends Notifier<CameraUiState> {
   }
 
   Future<void> setZoom(double zoom) => ref.read(cameraRepositoryProvider).setZoom(zoom);
+
+  FrameAspect? _appliedAspect;
+
+  /// Tells the camera which frame ratio to save photos/videos in.
+  /// The native side starts at 3:4 on every (re)start.
+  Future<void> applyAspect(FrameAspect aspect) async {
+    if (state.recording || state.processing) return;
+    if (_appliedAspect == null && aspect == FrameAspect.r3x4) return;
+    if (_appliedAspect == aspect) return;
+    _appliedAspect = aspect;
+    await ref.read(cameraRepositoryProvider).setAspect(aspect.width, aspect.height);
+  }
 
   /// Switches the shutter between photo and video.
   Future<void> setMode(CaptureMode mode) async {
@@ -253,9 +268,11 @@ class CameraViewModel extends Notifier<CameraUiState> {
     if (target != null) await selectLens(target.id);
   }
 
-  Future<void> focusAt(Offset normalized) async {
+  /// [normalized] is in full-sensor-frame space (sent to the camera); [display]
+  /// is where the reticle is drawn when the frame is cropped (defaults to [normalized]).
+  Future<void> focusAt(Offset normalized, {Offset? display}) async {
     _focusTimer?.cancel();
-    state = state.copyWith(focusPoint: normalized, focusLocked: false);
+    state = state.copyWith(focusPoint: display ?? normalized, focusLocked: false);
     _focusTimer = Timer(const Duration(seconds: 2), () => state = state.copyWith(clearFocus: true));
     await ref.read(cameraRepositoryProvider).focusAt(normalized.dx, normalized.dy);
   }

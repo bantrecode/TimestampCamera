@@ -79,6 +79,7 @@ class NativeCameraPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCal
                     }
                 }
                 "setMode" -> ctrl().setMode(call.argument<String>("mode")!!) { r -> reply(result, r.map { null }) }
+                "setAspect" -> ctrl().setAspect(call.argument<Int>("w")!!, call.argument<Int>("h")!!) { r -> reply(result, r.map { null }) }
                 "startRecording" -> ctrl().startRecording(call.arguments as Map<*, *>) { r -> reply(result, r.map { null }) }
                 "stopRecording" -> ctrl().stopRecording { reply(result, it) }
                 "applyVideoWatermark" -> {

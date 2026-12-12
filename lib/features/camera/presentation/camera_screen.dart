@@ -10,6 +10,7 @@ import '../../../app/router.dart';
 import '../../../core/constants/quality_thresholds.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../location/domain/entities/location_info.dart';
+import '../../settings/domain/entities/app_settings.dart';
 import '../../watermark/domain/usecases/build_watermark_lines.dart';
 import '../../watermark/presentation/watermark_overlay.dart';
 import '../domain/entities/camera_entities.dart';
@@ -108,6 +109,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final ui = ref.watch(cameraViewModelProvider);
     ref.watch(minimapPrefetcherProvider);
     final vm = ref.read(cameraViewModelProvider.notifier);
+    ref.listen(settingsProvider.select((s) => s.aspect), (_, a) => vm.applyAspect(a));
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -126,7 +128,10 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
     final settings = ref.watch(settingsProvider);
     final latest = ref.watch(photosProvider).value?.firstOrNull;
     final loc = ref.watch(locationStreamProvider).value;
-    final aspect = CameraPreviewTexture.aspectOf(ui.status);
+    final fullAspect = CameraPreviewTexture.aspectOf(ui.status);
+    // Full frame for 3:4, otherwise the center crop that will be saved.
+    final cropAspect = settings.aspect == FrameAspect.r3x4 ? null : settings.aspect.ratio;
+    final aspect = cropAspect ?? fullAspect;
     final padding = MediaQuery.paddingOf(context);
 
     return Stack(
@@ -152,7 +157,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
                 final x = (d.localPosition.dx - dx) / fit.width;
                 final y = (d.localPosition.dy - (padding.top + 64) - dy) / fit.height;
                 if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-                  vm.focusAt(Offset(x, y));
+                  // The camera meters in full-frame space; map the cropped view back.
+                  var fx = x, fy = y;
+                  if (aspect > fullAspect) {
+                    fy = 0.5 + (y - 0.5) * fullAspect / aspect;
+                  } else if (aspect < fullAspect) {
+                    fx = 0.5 + (x - 0.5) * aspect / fullAspect;
+                  }
+                  vm.focusAt(Offset(fx, fy), display: Offset(x, y));
                   if (settings.touchToShoot) _shoot();
                 }
               },
@@ -161,6 +173,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
                   borderRadius: BorderRadius.circular(12),
                   child: CameraPreviewTexture(
                     status: ui.status,
+                    cropAspect: cropAspect,
                     child: Stack(fit: StackFit.expand, children: [
                       if (settings.grid) const GridLines(),
                       if (settings.watermarkEnabled) _LiveWatermark(index: settings.photoCounter + 1),
@@ -221,6 +234,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen> with WidgetsBinding
               tooltip: l.lockFocus,
               active: ui.focusLocked,
               onTap: vm.toggleFocusLock,
+            ),
+            const SizedBox(width: 8),
+            GlassButton(
+              icon: Icons.aspect_ratio_rounded,
+              tooltip: l.aspectRatio,
+              active: settings.aspect != FrameAspect.r3x4,
+              label: settings.aspect.label,
+              onTap: ui.recording || ui.processing ? null : () => showQuickOptions(context),
             ),
             const Spacer(),
             GlassButton(icon: Icons.tune_rounded, tooltip: l.quickOptions, onTap: () => showQuickOptions(context)),

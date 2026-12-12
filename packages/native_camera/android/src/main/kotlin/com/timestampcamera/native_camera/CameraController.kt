@@ -92,6 +92,9 @@ class CameraController(
         val extensions: Boolean = false,
         /** "photo" binds Preview + ImageCapture (max still quality); "video" binds Preview + VideoCapture. */
         val mode: String = "photo",
+        /** Output frame ratio (width:height, upright). 3:4 is the full sensor frame. */
+        val aspectW: Int = 3,
+        val aspectH: Int = 4,
     )
 
     /**
@@ -345,28 +348,31 @@ class CameraController(
         // Photo mode never binds VideoCapture, so still-capture resolution is not
         // limited by the camera's recording stream combinations.
         val video = if (videoMode) buildVideoCapture() else null
-        // Video: share one ViewPort between Preview and VideoCapture so the
-        // recorded frame has exactly the field of view shown in the preview.
-        // ROTATION_0 is portrait on phones, so the ratio is width:height. Use 3:4,
-        // the same frame as photo mode, so the video screen looks identical.
-        fun videoGroup(v: VideoCapture<Recorder>) = androidx.camera.core.UseCaseGroup.Builder()
+        // One ViewPort shared by Preview and the capture use case, so the saved
+        // photo/video has exactly the framing the user picked (center crop).
+        // ROTATION_0 is portrait on phones, so the ratio is width:height.
+        // 3:4 photos keep the plain binding (full sensor frame, no crop).
+        val cropped = config.aspectW * 4 != config.aspectH * 3
+        fun group(vararg useCases: androidx.camera.core.UseCase) = androidx.camera.core.UseCaseGroup.Builder()
             .setViewPort(
                 androidx.camera.core.ViewPort.Builder(
-                    android.util.Rational(3, 4), Surface.ROTATION_0
+                    android.util.Rational(config.aspectW, config.aspectH), Surface.ROTATION_0
                 ).setScaleType(androidx.camera.core.ViewPort.FILL_CENTER).build()
             )
-            .addUseCase(previewUse)
-            .addUseCase(v)
+            .apply { useCases.forEach { addUseCase(it) } }
             .build()
+        fun bindNow(sel: CameraSelector) = when {
+            video != null -> p.bindToLifecycle(owner, sel, group(previewUse, video))
+            cropped -> p.bindToLifecycle(owner, sel, group(previewUse, capture))
+            else -> p.bindToLifecycle(owner, sel, previewUse, capture)
+        }
         val cam = try {
-            if (video != null) p.bindToLifecycle(owner, selector, videoGroup(video))
-            else p.bindToLifecycle(owner, selector, previewUse, capture)
+            bindNow(selector)
         } catch (e: Exception) {
             // Extension/resolution combination rejected: retry plain.
             extensionActive = false
             p.unbindAll()
-            if (video != null) p.bindToLifecycle(owner, selectorFor(p), videoGroup(video))
-            else p.bindToLifecycle(owner, selectorFor(p), previewUse, capture)
+            bindNow(selectorFor(p))
         }
         camera = cam
         preview = previewUse
@@ -395,6 +401,20 @@ class CameraController(
             .setMirrorMode(androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
             .setTargetRotation(Surface.ROTATION_0)
             .build()
+    }
+
+    /** Changes the output frame ratio (width:height) and rebinds. */
+    fun setAspect(w: Int, h: Int, onDone: (Result<Unit>) -> Unit) {
+        if (activeRecording != null) {
+            onDone(Result.failure(IllegalStateException("recording_in_progress")))
+            return
+        }
+        if (w <= 0 || h <= 0 || (config.aspectW == w && config.aspectH == h)) {
+            onDone(Result.success(Unit))
+            return
+        }
+        config = config.copy(aspectW = w, aspectH = h)
+        withProvider(onDone) { p -> bind(p) }
     }
 
     /** Switches between "photo" and "video" use-case sets. */

@@ -68,6 +68,9 @@ class FakeCamera implements CameraRepository {
   }
 
   @override
+  Future<Result<void>> setAspect(int width, int height) async => const Ok(null);
+
+  @override
   Future<Result<void>> startRecording({required bool audio}) async {
     recording = true;
     return const Ok(null);
