@@ -168,7 +168,10 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
         _mac.text.isEmpty &&
         _model.text.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: Text(l.scanInfo)),
+      appBar: AppBar(
+        title: Text(l.scanInfo),
+        actions: [IconButton(icon: const Icon(Icons.folder_open), tooltip: l.deviceLogs, onPressed: () => context.push(AppRoutes.deviceLogs))],
+      ),
       body: _scanning
           ? Center(
               child: Column(

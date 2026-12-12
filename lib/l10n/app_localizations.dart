@@ -1010,6 +1010,36 @@ abstract class AppLocalizations {
   /// **'Remove logo'**
   String get removeLogo;
 
+  /// No description provided for @deviceLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Excel files'**
+  String get deviceLogs;
+
+  /// No description provided for @noDeviceLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'No files yet. Scan device info, then add it to Excel.'**
+  String get noDeviceLogs;
+
+  /// No description provided for @rowsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rows'**
+  String rowsCount(int count);
+
+  /// No description provided for @deleteLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteLogTitle(String name);
+
+  /// No description provided for @deleteLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All logged rows will be removed. Photos are not affected.'**
+  String get deleteLogBody;
+
   /// No description provided for @scanAfterCapture.
   ///
   /// In en, this message translates to:

@@ -488,6 +488,27 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeLogo => 'Xóa logo';
 
   @override
+  String get deviceLogs => 'File Excel thiết bị';
+
+  @override
+  String get noDeviceLogs =>
+      'Chưa có file nào. Quét thông tin thiết bị rồi thêm vào Excel.';
+
+  @override
+  String rowsCount(int count) {
+    return '$count dòng';
+  }
+
+  @override
+  String deleteLogTitle(String name) {
+    return 'Xóa $name?';
+  }
+
+  @override
+  String get deleteLogBody =>
+      'Toàn bộ các dòng đã ghi sẽ bị xóa. Ảnh không bị ảnh hưởng.';
+
+  @override
   String get scanAfterCapture => 'Quét thông tin sau khi chụp';
 
   @override

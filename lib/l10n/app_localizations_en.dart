@@ -489,6 +489,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeLogo => 'Remove logo';
 
   @override
+  String get deviceLogs => 'Device Excel files';
+
+  @override
+  String get noDeviceLogs =>
+      'No files yet. Scan device info, then add it to Excel.';
+
+  @override
+  String rowsCount(int count) {
+    return '$count rows';
+  }
+
+  @override
+  String deleteLogTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteLogBody =>
+      'All logged rows will be removed. Photos are not affected.';
+
+  @override
   String get scanAfterCapture => 'Scan device info after each photo';
 
   @override

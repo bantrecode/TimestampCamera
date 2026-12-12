@@ -65,6 +65,25 @@ class DeviceLogStore {
     return list;
   }
 
+  /// All saved logs, newest first.
+  Future<List<DeviceLogInfo>> listLogs() async {
+    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'device_logs'));
+    if (!await dir.exists()) return [];
+    final out = <DeviceLogInfo>[];
+    await for (final e in dir.list()) {
+      if (e is! File || p.extension(e.path) != '.json') continue;
+      final name = p.basenameWithoutExtension(e.path);
+      out.add(DeviceLogInfo(name: name, rows: (await load(name)).length, modified: (await e.lastModified())));
+    }
+    out.sort((a, b) => b.modified.compareTo(a.modified));
+    return out;
+  }
+
+  Future<void> deleteLog(String name) async {
+    final f = await _file(name);
+    if (await f.exists()) await f.delete();
+  }
+
   /// Builds `<name>.xlsx` in the cache folder and returns it, ready to share.
   Future<File> exportXlsx(String name, List<String> header) async {
     final entries = await load(name);
@@ -94,4 +113,12 @@ class DeviceLogStore {
     await out.writeAsBytes(bytes, flush: true);
     return out;
   }
+}
+
+/// Summary of one saved log (one Excel file per project).
+class DeviceLogInfo {
+  const DeviceLogInfo({required this.name, required this.rows, required this.modified});
+  final String name;
+  final int rows;
+  final DateTime modified;
 }
