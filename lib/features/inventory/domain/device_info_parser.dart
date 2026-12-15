@@ -17,7 +17,7 @@ class DeviceInfoParser {
   const DeviceInfoParser._();
 
   static final _macStrict = RegExp(
-    r'(?<![0-9A-Fa-f])([0-9A-Fa-f]{2}([:\-.]?)(?:[0-9A-Fa-f]{2}\2){4}[0-9A-Fa-f]{2})(?![0-9A-Fa-f])',
+    r'(?<![0-9A-Za-z])([0-9A-Fa-f]{2}([:\-.]?)(?:[0-9A-Fa-f]{2}\2){4}[0-9A-Fa-f]{2})(?![0-9A-Fa-f])',
   );
   // Labels are matched on diacritic-folded text, so "Số thứ tự" is "SO THU TU".
   static final _serialLabel = RegExp(
@@ -91,20 +91,36 @@ class DeviceInfoParser {
   }
 
   /// Combines OCR output with barcode/QR values. A barcode is machine-read, so
-  /// when it yields a serial or MAC it wins over the OCR guess.
-  static DeviceInfo withBarcodes(DeviceInfo ocr, List<String> codes) {
+  /// when it yields a serial or MAC it wins over the OCR guess. [ocrText] (the
+  /// raw OCR) is only used to name untagged barcode MACs from "MAC-E/W/B" captions.
+  static DeviceInfo withBarcodes(DeviceInfo ocr, List<String> codes, {String ocrText = ''}) {
     var serial = '';
-    var mac = '';
     var model = '';
+    final macs = <String>[];
     for (final raw in codes) {
       final code = raw.trim();
       final asMac = normalizeMac(code);
       if (asMac.isNotEmpty && RegExp(r'^[0-9A-Fa-f:\-.\s]+$').hasMatch(code)) {
-        if (mac.isEmpty) mac = asMac;
+        if (!macs.contains(asMac)) macs.add(asMac);
+        continue;
+      }
+      // One QR can carry a comma/semicolon list ("model,number,MAC,MAC,..."):
+      // keep its MACs but never guess which loose token is the serial.
+      final list = code.split(RegExp(r'[,;|]')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      final named = parse(code, guessBareModel: false);
+      final isList = list.length > 1 && !code.contains('\n') && named.serial.isEmpty && named.model.isEmpty && list.every((e) => !e.contains(' '));
+      if (isList) {
+        for (final t in list) {
+          final m = normalizeMac(t);
+          if (m.isNotEmpty && RegExp(r'^[0-9A-Fa-f]{2}([:\-.])[0-9A-Fa-f:\-.]+$').hasMatch(t) && !macs.contains(m)) macs.add(m);
+        }
         continue;
       }
       final labelled = parse(code, guessBareModel: false);
-      if (labelled.mac.isNotEmpty && mac.isEmpty) mac = labelled.mac;
+      for (final m in labelled.mac.split('\n')) {
+        final v = normalizeMac(m.split(' ').last);
+        if (v.isNotEmpty && !macs.contains(v)) macs.add(v);
+      }
       if (labelled.serial.isNotEmpty && serial.isEmpty) {
         serial = labelled.serial;
       }
@@ -118,9 +134,45 @@ class DeviceInfoParser {
     }
     return DeviceInfo(
       serial: serial.isNotEmpty ? serial : ocr.serial,
-      mac: mac.isNotEmpty ? mac : ocr.mac,
-      model: model.isNotEmpty ? model : ocr.model,
+      mac: macs.isNotEmpty ? _tagMacs(macs, ocr.mac, ocrText) : ocr.mac,
+      model: fuller(model, ocr.model),
     );
+  }
+
+  /// Names each MAC: from the OCR's own tagged line when it has one, else from
+  /// the "MAC-E / MAC-W / MAC-B" captions when their count matches (E, W, B is
+  /// the order such labels list them in).
+  static String _tagMacs(List<String> macs, String ocrMac, String ocrText) {
+    final known = <String, String>{};
+    for (final line in ocrMac.split('\n')) {
+      final i = line.indexOf(': ');
+      if (i > 0) known[normalizeMac(line.substring(i + 2))] = line.substring(0, i);
+    }
+    final caps = <String>{
+      for (final m in RegExp(r'MAC[\s\-_:.]*([EWB])\b', caseSensitive: false).allMatches(ocrText)) m.group(1)!.toUpperCase(),
+    };
+    const order = ['E', 'W', 'B'];
+    final byOrder = caps.length == macs.length && macs.length > 1
+        ? [for (final c in order) if (caps.contains(c)) _tagNames[c]!]
+        : const <String>[];
+    if (macs.length == 1) return macs.first;
+    return [
+      for (var i = 0; i < macs.length; i++)
+        () {
+          final tag = known[macs[i]] ?? (byOrder.isNotEmpty ? byOrder[i] : '');
+          return tag.isEmpty ? macs[i] : '$tag: ${macs[i]}';
+        }(),
+    ].join('\n');
+  }
+
+  /// The more complete of two model strings: "FW-55BZ40L/1AF1" beats its
+  /// prefix "FW-55BZ40L". Otherwise [a] wins when it is not empty.
+  static String fuller(String a, String b) {
+    if (a.isEmpty) return b;
+    if (b.isEmpty) return a;
+    final x = a.toUpperCase(), y = b.toUpperCase();
+    if (y.startsWith(x) && y.length > x.length) return b;
+    return a;
   }
 
   /// Uppercase, colon separated (`AA:BB:CC:DD:EE:FF`), or '' if [raw] is not a MAC.
@@ -215,7 +267,7 @@ class DeviceInfoParser {
 
   /// First whitespace-free token that has at least 4 characters.
   static String _cleanToken(String s) {
-    for (final t in s.split(RegExp(r'\s+'))) {
+    for (final t in s.split(RegExp(r'[\s,;]+'))) {
       final v = t.replaceAll(RegExp(r'^[^A-Za-z0-9]+|[^A-Za-z0-9]+$'), '');
       if (v.length >= 4) return v;
     }

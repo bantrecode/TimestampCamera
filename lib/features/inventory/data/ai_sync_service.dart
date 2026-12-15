@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../../core/network/connectivity.dart';
 import '../domain/device_entry.dart';
+import '../domain/device_info_parser.dart';
 import 'ai_label_reader.dart';
 import 'device_log_store.dart';
 import 'text_ocr.dart';
@@ -22,12 +23,24 @@ class AiSyncService {
   static DeviceEntry merge(DeviceEntry e, AiReadResult r) {
     final i = r.info;
     if (i == null) return e;
-    String pick(String old, String ai) => ai.isEmpty ? old : (old.isEmpty || r.confident ? ai : old);
-    return e.copyWith(
-      serial: pick(e.serial, i.serial),
-      mac: pick(e.mac, i.mac),
-      model: pick(e.model, i.model),
-      aiPending: false,
+    final m = mergeInfo(DeviceInfo(serial: e.serial, mac: e.mac, model: e.model), i, r.confident);
+    return e.copyWith(serial: m.serial, mac: m.mac, model: m.model, aiPending: false);
+  }
+
+  /// Same rule for a live form: AI replaces a value only when it is confident
+  /// (or the field is blank), and a longer printed model is never shortened.
+  static DeviceInfo mergeInfo(DeviceInfo cur, DeviceInfo ai, bool confident) {
+    String pick(String old, String v) => v.isEmpty ? old : (old.isEmpty || confident ? v : old);
+    // A MAC list that covers every address already read is richer (it adds the
+    // LAN / Wi-Fi / BT names), so it replaces the old one even if unsure.
+    Set<String> addrs(String s) => {
+      for (final p in s.split('\n')) DeviceInfoParser.normalizeMac(p.split(' ').last),
+    }..remove('');
+    final covers = ai.mac.isNotEmpty && addrs(ai.mac).containsAll(addrs(cur.mac));
+    return DeviceInfo(
+      serial: pick(cur.serial, ai.serial),
+      mac: covers ? ai.mac : pick(cur.mac, ai.mac),
+      model: DeviceInfoParser.fuller(pick(cur.model, ai.model), cur.model),
     );
   }
 

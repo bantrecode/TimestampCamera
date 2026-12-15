@@ -89,6 +89,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     final info = DeviceInfoParser.withBarcodes(
       DeviceInfoParser.parse(text),
       codes,
+      ocrText: text,
     );
     _entries = await _store.load(_logName);
     if (!mounted) return;
@@ -210,9 +211,14 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
       _aiDone = info != null;
       _aiOffline = res.error == 'network';
       if (info != null) {
-        if (info.serial.isNotEmpty) _serial.text = info.serial;
-        if (info.mac.isNotEmpty) _mac.text = info.mac;
-        if (info.model.isNotEmpty) _model.text = info.model;
+        final m = AiSyncService.mergeInfo(
+          DeviceInfo(serial: _serial.text.trim(), mac: _mac.text.trim(), model: _model.text.trim()),
+          info,
+          res.confident,
+        );
+        _serial.text = m.serial;
+        _mac.text = m.mac;
+        _model.text = m.model;
       }
     });
     final msg = switch (res.error) {

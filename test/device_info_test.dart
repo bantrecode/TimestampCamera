@@ -14,6 +14,7 @@ void main() {
   offlineQueueTests();
   modelPickTests();
   multiMacTests();
+  sonyLabelTests();
   group('DeviceInfoParser', () {
     test('same-line labels', () {
       final i = DeviceInfoParser.parse('Model: DS-2CD2143G0-I\nS/N: 1234567890AB\nMAC: 00:1A:2B:3C:4D:5E');
@@ -189,6 +190,45 @@ void offlineQueueTests() {
       final back = DeviceEntry.fromJson(e.toJson());
       expect((back.photoPath, back.photoWidth, back.aiPending), ('/a.jpg', 4000, true));
       expect(DeviceEntry.fromJson({'takenAt': '2026-01-01T00:00:00'}).aiPending, isFalse);
+    });
+  });
+}
+
+void sonyLabelTests() {
+  group('Sony label with QR list', () {
+    const text = 'FW-55BZ40L/1AF1\nMAC-E\nMAC-B\nMAC-W 3C:EF:A5:16:C5:2F';
+    final ocr = DeviceInfoParser.parse(text);
+
+    test('full printed model survives a shorter barcode model', () {
+      expect(ocr.model, 'FW-55BZ40L/1AF1');
+      expect(DeviceInfoParser.fuller('FW-55BZ40L', 'FW-55BZ40L/1AF1'), 'FW-55BZ40L/1AF1');
+    });
+
+    test('comma QR keeps MACs, tags them E/W/B, and invents no serial', () {
+      final i = DeviceInfoParser.withBarcodes(
+        ocr,
+        ['FW-55BZ40L,4600269,58:18:62:47:93:83,3C:EF:A5:16:C5:2F,3C:EF:A5:16:C5:30,B0000B9BD741'],
+        ocrText: text,
+      );
+      expect(i.serial, '');
+      expect(i.mac, 'LAN: 58:18:62:47:93:83\nWi-Fi: 3C:EF:A5:16:C5:2F\nBT: 3C:EF:A5:16:C5:30');
+      expect(i.model, 'FW-55BZ40L/1AF1');
+    });
+
+    test('labelled comma QR still gives its serial', () {
+      final i = DeviceInfoParser.withBarcodes(const DeviceInfo(), ['SN:ABC12345,MAC:AA:BB:CC:DD:EE:FF']);
+      expect((i.serial, i.mac), ('ABC12345', 'AA:BB:CC:DD:EE:FF'));
+    });
+
+    test('AI merge: richer MAC list and longer model win even when unsure', () {
+      final m = AiSyncService.mergeInfo(
+        const DeviceInfo(mac: '58:18:62:47:93:83\n3C:EF:A5:16:C5:2F', model: 'FW-55BZ40L/1AF1'),
+        const DeviceInfo(mac: 'LAN: 58:18:62:47:93:83\nWi-Fi: 3C:EF:A5:16:C5:2F\nBT: 3C:EF:A5:16:C5:30', model: 'FW-55BZ40L', serial: 'X1234567'),
+        false,
+      );
+      expect(m.mac.contains('BT:'), isTrue);
+      expect(m.model, 'FW-55BZ40L/1AF1');
+      expect(m.serial, 'X1234567');
     });
   });
 }

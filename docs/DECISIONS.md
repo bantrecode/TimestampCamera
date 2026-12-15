@@ -75,4 +75,15 @@
 - **Chọn model tự động:** lấy `models.list` (cache 24h), ưu tiên Flash-Lite ổn định > Flash ổn định > preview > alias `-latest`; lỗi 404/429/5xx thì thử model kế tiếp (tối đa 6) và nhớ model chạy được. Danh sách dự phòng: `gemini-3.5-flash-lite`, `gemini-flash-latest`. Lý do: model bị ngừng/quá tải thường xuyên (đã gặp 503 và 404 khi thử).
 - **Online/offline:** kiểm tra mạng bằng DNS lookup 3 giây (không thêm plugin). Offline: lưu theo OCR, đánh dấu `aiPending` kèm đường dẫn ảnh; `AiSyncHost` chạy bù khi mở app, khi quay lại foreground và mỗi phút. AI chắc chắn thì ghi đè, không chắc chỉ điền ô trống.
 - **Nhiều MAC:** mỗi MAC một dòng kèm loại (LAN/Wi-Fi/BT, suy từ MAC-E/W/B), một MAC thì giữ nguyên dạng cũ.
-- **Chưa kiểm chứng:** luồng online/offline chưa chạy trên emulator/máy thật (emulator treo); khóa nét Android mới giữ vùng lấy nét, chưa khóa cứng chế độ AF.
+- **Chưa kiểm chứng (cũ, xem v1.5.7 bên dưới):** luồng online/offline chưa chạy trên emulator/máy thật (emulator treo); khóa nét Android mới giữ vùng lấy nét, chưa khóa cứng chế độ AF.
+
+## v1.5.7 — Sửa đọc nhãn Sony (nhiều MAC, model, S/N)
+
+Đã chạy trên emulator `Pixel_API_34` với ảnh nhãn Samsung và Sony thật (đẩy đè vào file ảnh của app), cả offline lẫn online.
+- **Mã QR dạng danh sách** (`model,số,MAC,MAC,MAC,mã`): chỉ lấy MAC (phải có dấu `:`/`-`/`.`, vì chuỗi 12 ký tự hex như `B0000B9BD741` không phải MAC), **không đoán S/N** từ token rời. Nếu mã có nhãn (`SN:...`) thì vẫn đọc như thường.
+- **Gán loại MAC:** MAC từ mã vạch không có nhãn; nếu OCR thấy đủ chú thích `MAC-E/W/B` (số lượng khớp) thì gán theo thứ tự E=LAN, W=Wi-Fi, B=BT.
+- **Model đầy đủ:** `DeviceInfoParser.fuller` giữ chuỗi dài hơn khi chuỗi kia là tiền tố của nó (`FW-55BZ40L/1AF1` thắng `FW-55BZ40L`).
+- **Gộp kết quả AI:** `AiSyncService.mergeInfo` dùng chung cho màn quét và hàng chờ. AI chỉ ghi đè khi chắc chắn; riêng danh sách MAC thì thay nếu bao trùm các MAC đã đọc (thêm được tên LAN/Wi-Fi/BT dù AI không chắc).
+- **Prompt AI:** S/N phải nằm cạnh chú thích S/N; số chỉ có trong mã vạch/QR hoặc mã sản phẩm không phải S/N. Giữ nguyên hậu tố model sau dấu `/`.
+- **Sửa lỗi cũ:** regex MAC nhận nhầm `AC:AA:BB:CC:DD:EE` từ chữ "MAC:" dính liền; token S/N tách thêm theo dấu phẩy/chấm phẩy.
+- **Chưa kiểm chứng:** máy thật, iOS; nhãn Sony không in S/N nên chưa biết S/N thật của thiết bị đó.

@@ -1,7 +1,7 @@
 # TimestampCamera — Hướng dẫn cho Claude Code
 
 > File này nằm ở thư mục gốc của repo với tên `CLAUDE.md`. Claude Code đọc nó ở đầu mỗi phiên.
-> Trạng thái hiện tại: **MVP (Phase 0–5) và phần lớn Phase 6 đã xong, phát hành tới v1.5.6** (xem mục PROGRESS và mục 9–11 ở cuối file).
+> Trạng thái hiện tại: **MVP (Phase 0–5) và phần lớn Phase 6 đã xong, phát hành tới v1.5.7** (xem mục PROGRESS và mục 9–11 ở cuối file).
 > Ban đầu dự án được xây theo kiểu chạy tự động qua đêm ("Tự quyết định, không hỏi lại. Cập nhật mục PROGRESS sau mỗi task"). Từ giờ làm việc theo từng yêu cầu của người dùng, nhưng các nguyên tắc ở mục 1 và quy trình ở mục 10 vẫn là bắt buộc.
 
 ---
@@ -296,7 +296,7 @@ Khi xong (hoặc hết thời gian), tạo `docs/REPORT.md` gồm:
 
 ## PROGRESS
 
-> Cập nhật mục này sau mỗi thay đổi đáng kể. Phiên bản hiện tại: **1.5.6** (build 13): đọc nhãn thiết bị bằng AI Gemini (tùy chọn, người dùng tự nhập key, có hàng chờ offline), nhiều MAC, nhãn tiếng Việt; sửa "Chụp lại", ghi chú vào bản ghi, khóa nét giữ vùng lấy nét.
+> Cập nhật mục này sau mỗi thay đổi đáng kể. Phiên bản hiện tại: **1.5.7** (build 14): đọc nhãn thiết bị bằng AI Gemini (tùy chọn, người dùng tự nhập key, có hàng chờ offline), nhiều MAC, nhãn tiếng Việt; sửa "Chụp lại", ghi chú vào bản ghi, khóa nét giữ vùng lấy nét. 1.5.7: nhãn Sony nhiều MAC đọc đúng LAN/Wi-Fi/BT, giữ đủ model (/1AF1), không đoán S/N từ mã QR.
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|

@@ -47,8 +47,11 @@ class AiLabelReader {
       '(e.g. MAC-E ethernet, MAC-W wifi, MAC-B bluetooth): return each one in macs '
       'with type LAN, Wi-Fi, BT or empty. Copy characters exactly; '
       'distinguish 0/O and 1/I carefully. Use an empty string for anything not '
-      'visible. Do not guess. Set confident=true only if serial and model are '
-      'unambiguous.';
+      'visible. Do not guess. The serial must be printed next to a serial caption '
+      '(S/N, Serial, Số thứ tự, Số seri); a number that only appears inside a barcode '
+      'or QR code, or a part code, is NOT a serial: leave serial empty. Keep the full '
+      'model exactly as printed, including any suffix after a slash (e.g. FW-55BZ40L/1AF1). '
+      'Set confident=true only if serial and model are unambiguous.';
 
   static Future<String> loadKey() async =>
       (await SharedPreferences.getInstance()).getString(_keyPref) ?? '';
