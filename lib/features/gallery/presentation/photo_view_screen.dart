@@ -161,6 +161,8 @@ class _PhotoViewScreenState extends ConsumerState<PhotoViewScreen> {
     final rec = _record;
     await ref.read(photoRepositoryProvider).delete(rec);
     await ref.read(photoStorageProvider).deleteFile(rec.path);
+    if (rec.originalPath != null) await ref.read(photoStorageProvider).deleteFile(rec.originalPath!);
+    if (rec.thumbPath != null) await ref.read(photoStorageProvider).deleteFile(rec.thumbPath!);
     if (mounted) context.pop();
   }
 }

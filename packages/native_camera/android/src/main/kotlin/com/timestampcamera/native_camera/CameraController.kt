@@ -589,15 +589,27 @@ class CameraController(
             270 -> 1.0 - v to u
             else -> u to v
         }
-        val point = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(a.toFloat(), b.toFloat())
-        val action = FocusMeteringAction.Builder(point)
-            .setAutoCancelDuration(5, TimeUnit.SECONDS)
-            .build()
-        cam.cameraControl.startFocusAndMetering(action)
+        lastFocusPoint = a.toFloat() to b.toFloat()
+        // A tap releases any earlier lock; the new point is only held on request.
+        startFocus(cam, a.toFloat(), b.toFloat(), hold = false)
+    }
+
+    /** Last tap-to-focus point in sensor space (centre until the user taps). */
+    private var lastFocusPoint: Pair<Float, Float> = 0.5f to 0.5f
+
+    private fun startFocus(cam: Camera, a: Float, b: Float, hold: Boolean) {
+        val point = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(a, b)
+        val builder = FocusMeteringAction.Builder(point)
+        // CameraX forgets the focus region after the auto-cancel time. While the
+        // user holds the lock that must not happen.
+        if (hold) builder.disableAutoCancel() else builder.setAutoCancelDuration(5, TimeUnit.SECONDS)
+        cam.cameraControl.startFocusAndMetering(builder.build())
     }
 
     fun lockFocusExposure(locked: Boolean) {
         val cam = camera ?: return
+        // Lock exposure (AE) and keep the metering/focus region on the last tapped point.
+        if (locked) startFocus(cam, lastFocusPoint.first, lastFocusPoint.second, hold = true)
         val c2 = Camera2CameraControl.from(cam.cameraControl)
         c2.setCaptureRequestOptions(
             CaptureRequestOptions.Builder()

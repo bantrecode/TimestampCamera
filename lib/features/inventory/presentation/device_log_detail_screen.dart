@@ -92,6 +92,15 @@ class _EntryCard extends StatelessWidget {
               Expanded(child: Text(time, style: theme.textTheme.titleSmall)),
               IconButton(icon: const Icon(Icons.delete_outline), tooltip: l.delete, onPressed: onDelete),
             ]),
+            if (entry.aiPending)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  Icon(Icons.cloud_off, size: 16, color: theme.colorScheme.outline),
+                  const SizedBox(width: 6),
+                  Text(l.aiPendingChip, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
+                ]),
+              ),
             for (final f in fields)
               Padding(
                 padding: const EdgeInsets.only(top: 6, right: 8),

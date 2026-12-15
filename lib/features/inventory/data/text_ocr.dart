@@ -18,7 +18,7 @@ class TextOcr {
     required int width,
     required int height,
   }) async {
-    final small = await _downscale(imagePath, width, height);
+    final small = await downscale(imagePath, width, height);
     final input = InputImage.fromFilePath(small ?? imagePath);
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     final scanner = BarcodeScanner();
@@ -50,13 +50,14 @@ class TextOcr {
     }
   }
 
-  Future<String?> _downscale(String path, int width, int height) async {
+  Future<String?> downscale(String path, int width, int height, {int maxSide = _maxSide}) async {
     final longest = width > height ? width : height;
-    if (longest <= _maxSide || width <= 0 || height <= 0) return null;
+    final limit = maxSide;
+    if (longest <= limit || width <= 0 || height <= 0) return null;
     ui.Codec? codec;
     try {
       final bytes = await File(path).readAsBytes();
-      final scale = _maxSide / longest;
+      final scale = limit / longest;
       codec = await ui.instantiateImageCodec(
         bytes,
         targetWidth: (width * scale).round(),

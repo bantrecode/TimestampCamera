@@ -1190,6 +1190,72 @@ abstract class AppLocalizations {
   /// **'Could not read a serial, MAC or model. You can type them in.'**
   String get scanNothing;
 
+  /// No description provided for @aiVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with AI (Gemini)'**
+  String get aiVerify;
+
+  /// No description provided for @aiKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API key'**
+  String get aiKeyTitle;
+
+  /// No description provided for @aiKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your key from Google AI Studio'**
+  String get aiKeyHint;
+
+  /// No description provided for @aiKeyPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'While a key is saved, each scan first sends only the recognised text to Google; if that is unclear it also sends the label photo (downscaled). Remove the key to turn this off. The key stays on this phone.'**
+  String get aiKeyPrivacy;
+
+  /// No description provided for @aiErrKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key is missing or was rejected.'**
+  String get aiErrKey;
+
+  /// No description provided for @aiErrQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini quota reached. Try again later.'**
+  String get aiErrQuota;
+
+  /// No description provided for @aiErrNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Gemini (no connection?).'**
+  String get aiErrNetwork;
+
+  /// No description provided for @aiErrParse.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini returned an unreadable answer.'**
+  String get aiErrParse;
+
+  /// No description provided for @aiDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from AI. Please check against the label.'**
+  String get aiDone;
+
+  /// No description provided for @aiOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: saved from on-device reading. AI will double-check automatically when you are online.'**
+  String get aiOffline;
+
+  /// No description provided for @aiPendingChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for AI check'**
+  String get aiPendingChip;
+
   /// No description provided for @addedToExcel.
   ///
   /// In en, this message translates to:

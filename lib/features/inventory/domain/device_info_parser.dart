@@ -19,29 +19,75 @@ class DeviceInfoParser {
   static final _macStrict = RegExp(
     r'(?<![0-9A-Fa-f])([0-9A-Fa-f]{2}([:\-.]?)(?:[0-9A-Fa-f]{2}\2){4}[0-9A-Fa-f]{2})(?![0-9A-Fa-f])',
   );
-  static final _macLabel = RegExp(
-    r'\bMAC(?:\s*(?:ID|ADDR(?:ESS)?|ADD))?\b\s*[:：#.\-]?\s*(.*)$',
-    caseSensitive: false,
-  );
+  // Labels are matched on diacritic-folded text, so "Số thứ tự" is "SO THU TU".
   static final _serialLabel = RegExp(
-    r'(?:\bS\s*[/\\.]?\s*N\b|\bSERIAL(?:\s*(?:NO|NUMBER|NUM|#))?\b|\bSER\.?\s*NO\b)\s*[:：#.\-]?\s*(.*)$',
+    r'(?:\bS\s*[/\\.]?\s*N\b|\bSERIAL(?:\s*(?:NO|NUMBER|NUM|#))?\b|\bSER\.?\s*NO\b|\bSO\s*THU\s*TU\b|\bSO\s*SE?RI(?:AL)?\b|\bSERI\b)\s*[:：#.\-]?\s*(.*)$',
     caseSensitive: false,
   );
+  // Preferred: an explicit model name ("Model", "Mẫu sản phẩm").
   static final _modelLabel = RegExp(
-    r'(?:\bMODEL(?:\s*(?:NO|NAME|NUMBER|#))?\b|\bP\s*[/\\]\s*N\b|\bPART\s*(?:NO|NUMBER)\b|\bTYPE\b)\s*[:：#.\-]?\s*(.*)$',
+    r'(?:\bMODEL(?:\s*(?:NO|NAME|NUMBER|#))?\b|\bMAU\s*SAN\s*PHAM\b|\bMAU\s*MA\b|\bKIEU\b|\bTYPE\b)\s*[:：#.\-]?\s*(.*)$',
+    caseSensitive: false,
+  );
+  // Fallback: part / product code ("P/N", "Mã sản phẩm").
+  static final _partLabel = RegExp(
+    r'(?:\bP\s*[/\\]\s*N\b|\bPART\s*(?:NO|NUMBER)\b|\bMA\s*SAN\s*PHAM\b|\bMA\s*HANG\b|\bMA\s*SP\b)\s*[:：#.\-]?\s*(.*)$',
     caseSensitive: false,
   );
 
-  static DeviceInfo parse(String text) {
+  static DeviceInfo parse(String text, {bool guessBareModel = true}) {
     final lines = [
-      for (final l in text.split(RegExp(r'[\r\n]+')))
+      for (final l in _fold(text).split(RegExp(r'[\r\n]+')))
         if (l.trim().isNotEmpty) l.trim(),
     ];
-    return DeviceInfo(
-      serial: _labelled(lines, _serialLabel, _cleanToken),
-      mac: _mac(lines),
-      model: _labelled(lines, _modelLabel, _cleanModel),
-    );
+    final serial = _labelled(lines, _serialLabel, _cleanToken);
+    final mac = _mac(lines);
+    var model = _labelled(lines, _modelLabel, _cleanModel);
+    if (model.isEmpty) model = _labelled(lines, _partLabel, _cleanModel);
+    if (model.isEmpty && guessBareModel) {
+      model = _bareModel(lines, {serial, mac});
+    }
+    return DeviceInfo(serial: serial, mac: mac, model: model);
+  }
+
+  static final Map<String, String> _foldMap = () {
+    const groups = {
+      'a': 'àáảãạăằắẳẵặâầấẩẫậ',
+      'e': 'èéẻẽẹêềếểễệ',
+      'i': 'ìíỉĩị',
+      'o': 'òóỏõọôồốổỗộơờớởỡợ',
+      'u': 'ùúủũụưừứửữự',
+      'y': 'ỳýỷỹỵ',
+      'd': 'đ',
+    };
+    final m = <String, String>{};
+    groups.forEach((base, chars) {
+      for (final c in chars.split('')) {
+        m[c] = base;
+        m[c.toUpperCase()] = base.toUpperCase();
+      }
+    });
+    return m;
+  }();
+
+  /// Strips Vietnamese diacritics (same length per character, case kept).
+  static String _fold(String s) =>
+      s.split('').map((c) => _foldMap[c] ?? c).join();
+
+  /// A line holding only one model-looking token (letters and digits, e.g.
+  /// `DCD806N`), used when the label has no "Model" caption at all.
+  static String _bareModel(List<String> lines, Set<String> skip) {
+    final re = RegExp(r'^[A-Z0-9][A-Z0-9\-_/.]{3,23}$');
+    for (final l in lines) {
+      final t = l.trim();
+      if (!re.hasMatch(t) || skip.contains(t)) continue;
+      if (!RegExp(r'[A-Z]').hasMatch(t) || !RegExp(r'[0-9]').hasMatch(t)) {
+        continue;
+      }
+      if (_firstMac(t).isNotEmpty) continue;
+      return t;
+    }
+    return '';
   }
 
   /// Combines OCR output with barcode/QR values. A barcode is machine-read, so
@@ -57,7 +103,7 @@ class DeviceInfoParser {
         if (mac.isEmpty) mac = asMac;
         continue;
       }
-      final labelled = parse(code);
+      final labelled = parse(code, guessBareModel: false);
       if (labelled.mac.isNotEmpty && mac.isEmpty) mac = labelled.mac;
       if (labelled.serial.isNotEmpty && serial.isEmpty) {
         serial = labelled.serial;
@@ -84,18 +130,57 @@ class DeviceInfoParser {
     return [for (var i = 0; i < 12; i += 2) hex.substring(i, i + 2)].join(':');
   }
 
-  static String _mac(List<String> lines) {
-    // 1) A MAC-looking token on a line that mentions MAC (or the line after).
-    for (var i = 0; i < lines.length; i++) {
-      final m = _macLabel.firstMatch(lines[i]);
-      if (m == null) continue;
-      final tail =
-          '${m.group(1) ?? ''} ${i + 1 < lines.length ? lines[i + 1] : ''}';
-      final found = _firstMac(tail);
-      if (found.isNotEmpty) return found;
+  static const _tagNames = {
+    'E': 'LAN', 'ETH': 'LAN', 'ETHERNET': 'LAN', 'LAN': 'LAN',
+    'W': 'Wi-Fi', 'WIFI': 'Wi-Fi', 'WLAN': 'Wi-Fi', 'WL': 'Wi-Fi',
+    'B': 'BT', 'BT': 'BT', 'BLUETOOTH': 'BT',
+  };
+
+  /// All MACs on a line with the interface tag written before each one
+  /// ("MAC-E 58:18:..." -> LAN, "MAC-W" -> Wi-Fi, "MAC-B" -> BT).
+  static List<({String tag, String mac})> _macsInLine(String line) {
+    var s = line;
+    if (!_macStrict.hasMatch(s)) {
+      s = s.replaceAllMapped(
+        RegExp(r'[0-9A-FOo]{2}(?:[:\-.][0-9A-FOo]{2}){5}|[0-9A-FOo]{12}'),
+        (m) => m[0]!.replaceAll(RegExp('[Oo]'), '0'),
+      );
     }
-    // 2) Any MAC-looking token anywhere.
-    return _firstMac(lines.join('\n'));
+    final out = <({String tag, String mac})>[];
+    var from = 0;
+    for (final m in _macStrict.allMatches(s)) {
+      final mac = normalizeMac(m.group(1)!);
+      if (mac.isEmpty) continue;
+      final prefix = s.substring(from, m.start);
+      from = m.end;
+      final t = RegExp(r'(?:MAC)?[\s\-_/:.]*([A-Za-z]{1,9})[\s\-_:.]*$', caseSensitive: false)
+          .firstMatch(prefix.toUpperCase().endsWith('MAC') ? '${prefix}X' : prefix);
+      var tag = '';
+      if (t != null) {
+        final w = t.group(1)!.toUpperCase();
+        if (w != 'MAC' && w != 'X') tag = _tagNames[w] ?? '';
+      }
+      out.add((tag: tag, mac: mac));
+    }
+    return out;
+  }
+
+  /// Every MAC on the label. One MAC is returned bare; several come one per
+  /// line as "LAN: 58:18:..." so the interface is not lost.
+  static String _mac(List<String> lines) {
+    final found = <({String tag, String mac})>[];
+    for (final l in lines) {
+      // A pure-hex serial on an S/N line must not be mistaken for a MAC.
+      if (_serialLabel.hasMatch(l) && !RegExp(r'\bMAC', caseSensitive: false).hasMatch(l)) {
+        continue;
+      }
+      for (final m in _macsInLine(l)) {
+        if (!found.any((f) => f.mac == m.mac)) found.add(m);
+      }
+    }
+    if (found.isEmpty) return '';
+    if (found.length == 1) return found.first.mac;
+    return found.map((f) => f.tag.isEmpty ? f.mac : '${f.tag}: ${f.mac}').join('\n');
   }
 
   static String _firstMac(String s) {

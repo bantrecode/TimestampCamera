@@ -1,7 +1,7 @@
 # TimestampCamera — Hướng dẫn cho Claude Code
 
 > File này nằm ở thư mục gốc của repo với tên `CLAUDE.md`. Claude Code đọc nó ở đầu mỗi phiên.
-> Trạng thái hiện tại: **MVP (Phase 0–5) và phần lớn Phase 6 đã xong, phát hành tới v1.5.4** (xem mục PROGRESS và mục 9–11 ở cuối file).
+> Trạng thái hiện tại: **MVP (Phase 0–5) và phần lớn Phase 6 đã xong, phát hành tới v1.5.6** (xem mục PROGRESS và mục 9–11 ở cuối file).
 > Ban đầu dự án được xây theo kiểu chạy tự động qua đêm ("Tự quyết định, không hỏi lại. Cập nhật mục PROGRESS sau mỗi task"). Từ giờ làm việc theo từng yêu cầu của người dùng, nhưng các nguyên tắc ở mục 1 và quy trình ở mục 10 vẫn là bắt buộc.
 
 ---
@@ -22,7 +22,7 @@ Ký hiệu checklist: `[x]` đã xong và có mã nguồn; `[ ]` chưa làm ho�
 4. **Ưu tiên số 1 là chất lượng ảnh**, sau đó mới tới tính năng phụ.
 5. **Cập nhật mục PROGRESS** ở cuối file này sau mỗi task (đánh dấu `[x]`).
 6. Mã nguồn, tên biến, comment bằng tiếng Anh. Chuỗi hiển thị cho người dùng dùng tiếng Việt và tiếng Anh (i18n), mặc định theo ngôn ngữ máy.
-7. Không thêm quảng cáo, không thu thập dữ liệu, không gọi mạng trong luồng chụp ảnh.
+7. Không thêm quảng cáo, không thu thập dữ liệu, không gọi mạng trong luồng chụp ảnh. Ngoại lệ do người dùng yêu cầu (v1.5.6): màn "Quét thông tin thiết bị" có thể gọi Gemini API khi người dùng đã nhập API key (xem docs/DECISIONS.md); không có key thì hoàn toàn offline.
 
 ## 2. Quyết định kỹ thuật (đã chốt)
 
@@ -296,7 +296,7 @@ Khi xong (hoặc hết thời gian), tạo `docs/REPORT.md` gồm:
 
 ## PROGRESS
 
-> Cập nhật mục này sau mỗi thay đổi đáng kể. Phiên bản hiện tại: **1.5.4** (build 11). Bản kế tiếp đang chờ phát hành: xoay tỷ lệ 16:9/21:9 theo hướng cầm máy (đã thử trên emulator).
+> Cập nhật mục này sau mỗi thay đổi đáng kể. Phiên bản hiện tại: **1.5.6** (build 13): đọc nhãn thiết bị bằng AI Gemini (tùy chọn, người dùng tự nhập key, có hàng chờ offline), nhiều MAC, nhãn tiếng Việt; sửa "Chụp lại", ghi chú vào bản ghi, khóa nét giữ vùng lấy nét.
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|

@@ -71,6 +71,17 @@ void main() {
     expect(out.hasLocation, isTrue);
   });
 
+  test('quick note is stored on the record (DB and PDF read it)', () async {
+    final r = await build()(
+      settings: const AppSettings(burst: BurstMode.off),
+      watermark: const WatermarkConfig(note: 'Gate 3'),
+      noLocationText: 'No location',
+      locale: 'en',
+    );
+    expect(r.valueOrNull!.record.note, 'Gate 3');
+    expect(photos.items.single.note, 'Gate 3');
+  });
+
   test('burst keeps only the sharpest frame', () async {
     final r = await run(build(scores: [40, 300, 120]), settings: const AppSettings(burst: BurstMode.on));
     expect(r.isOk, isTrue);

@@ -67,3 +67,12 @@
 - **Wide ratios flip when the phone is held sideways.** A ratio is defined in the upright portrait frame, so held landscape 16:9 used to produce a tall 9:16 photo. The orientation tracker now triggers a debounced rebind (400 ms) with the ViewPort swapped to `(min, max)` for wide ratios, so the saved photo is wide. Tall ratios and 1:1 already rotate correctly and are not rebound. A running recording is never rebound. Android publishes the region in use as `frameAspect` so the preview matches.
 - **iOS** crops after capture (`cropPhoto`: Core Image + ImageIO keeping metadata; `cropVideo`: `AVAssetExportSession` with a layer transform). Rule: if the upright result is wider than tall, use the wide form of the ratio. Not compiled; the preview does not flip for sideways holds yet.
 - **Narrow-screen layouts:** action bars use `Expanded` children (equal shares, 2-line labels) and the camera top bar's left group is a `FittedBox(scaleDown)`; verified on a 320 dp emulator and by `test/photo_view_layout_test.dart`.
+
+## v1.5.6 — Đọc nhãn thiết bị bằng AI (Gemini), offline-first
+- **Yêu cầu người dùng:** SN và các thông tin khác phải chính xác; parser thủ công không đủ với nhãn tiếng Việt, nhãn không có chữ "Model", và nhãn nhiều MAC.
+- **Quyết định:** thêm bước xác nhận bằng Gemini API (`AiLabelReader`). Bước 1 chỉ gửi chữ OCR; chỉ khi thiếu SN/model hoặc AI không chắc mới gửi thêm ảnh thu nhỏ (1600px). Đây là ngoại lệ có chủ đích của nguyên tắc "không gọi mạng"; mặc định tắt vì cần API key.
+- **API key:** do người dùng tự nhập, lưu trong SharedPreferences trên máy. Không nhúng vào mã nguồn/APK vì APK công khai trên GitHub.
+- **Chọn model tự động:** lấy `models.list` (cache 24h), ưu tiên Flash-Lite ổn định > Flash ổn định > preview > alias `-latest`; lỗi 404/429/5xx thì thử model kế tiếp (tối đa 6) và nhớ model chạy được. Danh sách dự phòng: `gemini-3.5-flash-lite`, `gemini-flash-latest`. Lý do: model bị ngừng/quá tải thường xuyên (đã gặp 503 và 404 khi thử).
+- **Online/offline:** kiểm tra mạng bằng DNS lookup 3 giây (không thêm plugin). Offline: lưu theo OCR, đánh dấu `aiPending` kèm đường dẫn ảnh; `AiSyncHost` chạy bù khi mở app, khi quay lại foreground và mỗi phút. AI chắc chắn thì ghi đè, không chắc chỉ điền ô trống.
+- **Nhiều MAC:** mỗi MAC một dòng kèm loại (LAN/Wi-Fi/BT, suy từ MAC-E/W/B), một MAC thì giữ nguyên dạng cũ.
+- **Chưa kiểm chứng:** luồng online/offline chưa chạy trên emulator/máy thật (emulator treo); khóa nét Android mới giữ vùng lấy nét, chưa khóa cứng chế độ AF.

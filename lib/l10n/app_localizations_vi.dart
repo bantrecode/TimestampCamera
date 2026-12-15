@@ -589,6 +589,41 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không đọc được SN, MAC hay model. Bạn có thể nhập tay.';
 
   @override
+  String get aiVerify => 'Xác nhận bằng AI (Gemini)';
+
+  @override
+  String get aiKeyTitle => 'API key Gemini';
+
+  @override
+  String get aiKeyHint => 'Dán key lấy từ Google AI Studio';
+
+  @override
+  String get aiKeyPrivacy =>
+      'Khi đã lưu key, mỗi lần quét trước hết chỉ chữ nhận dạng được gửi lên Google; nếu chưa rõ mới gửi thêm ảnh nhãn (đã thu nhỏ). Xóa key để tắt. Key chỉ lưu trên máy này.';
+
+  @override
+  String get aiErrKey => 'Chưa có API key hoặc key bị từ chối.';
+
+  @override
+  String get aiErrQuota => 'Đã hết hạn mức Gemini. Thử lại sau.';
+
+  @override
+  String get aiErrNetwork => 'Không kết nối được Gemini (mất mạng?).';
+
+  @override
+  String get aiErrParse => 'Gemini trả về kết quả không đọc được.';
+
+  @override
+  String get aiDone => 'Đã điền từ AI. Hãy đối chiếu lại với nhãn.';
+
+  @override
+  String get aiOffline =>
+      'Đang offline: lưu theo kết quả đọc trên máy. AI sẽ tự đối chiếu lại khi có mạng.';
+
+  @override
+  String get aiPendingChip => 'Chờ AI đối chiếu';
+
+  @override
   String addedToExcel(int count) {
     return 'Đã thêm vào Excel ($count dòng)';
   }

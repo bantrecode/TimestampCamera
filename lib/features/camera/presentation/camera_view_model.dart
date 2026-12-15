@@ -272,9 +272,12 @@ class CameraViewModel extends Notifier<CameraUiState> {
   /// is where the reticle is drawn when the frame is cropped (defaults to [normalized]).
   Future<void> focusAt(Offset normalized, {Offset? display}) async {
     _focusTimer?.cancel();
+    final wasLocked = state.focusLocked;
     state = state.copyWith(focusPoint: display ?? normalized, focusLocked: false);
     _focusTimer = Timer(const Duration(seconds: 2), () => state = state.copyWith(clearFocus: true));
-    await ref.read(cameraRepositoryProvider).focusAt(normalized.dx, normalized.dy);
+    final repo = ref.read(cameraRepositoryProvider);
+    if (wasLocked) await repo.lockFocus(false); // a new tap releases the old lock
+    await repo.focusAt(normalized.dx, normalized.dy);
   }
 
   Future<void> toggleFocusLock() async {

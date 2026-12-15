@@ -590,6 +590,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read a serial, MAC or model. You can type them in.';
 
   @override
+  String get aiVerify => 'Check with AI (Gemini)';
+
+  @override
+  String get aiKeyTitle => 'Gemini API key';
+
+  @override
+  String get aiKeyHint => 'Paste your key from Google AI Studio';
+
+  @override
+  String get aiKeyPrivacy =>
+      'While a key is saved, each scan first sends only the recognised text to Google; if that is unclear it also sends the label photo (downscaled). Remove the key to turn this off. The key stays on this phone.';
+
+  @override
+  String get aiErrKey => 'The API key is missing or was rejected.';
+
+  @override
+  String get aiErrQuota => 'Gemini quota reached. Try again later.';
+
+  @override
+  String get aiErrNetwork => 'Could not reach Gemini (no connection?).';
+
+  @override
+  String get aiErrParse => 'Gemini returned an unreadable answer.';
+
+  @override
+  String get aiDone => 'Filled in from AI. Please check against the label.';
+
+  @override
+  String get aiOffline =>
+      'Offline: saved from on-device reading. AI will double-check automatically when you are online.';
+
+  @override
+  String get aiPendingChip => 'Waiting for AI check';
+
+  @override
   String addedToExcel(int count) {
     return 'Added to Excel ($count rows)';
   }

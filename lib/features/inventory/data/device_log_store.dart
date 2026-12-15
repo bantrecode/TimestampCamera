@@ -54,6 +54,19 @@ class DeviceLogStore {
     return list;
   }
 
+  /// Replaces the row identified by [old] (same time and photo). Returns false if it is gone.
+  Future<bool> replace(String name, DeviceEntry old, DeviceEntry updated) async {
+    final list = [...await load(name)];
+    final i = list.indexWhere((e) => e.takenAt == old.takenAt && e.photoName == old.photoName);
+    if (i < 0) return false;
+    list[i] = updated;
+    await (await _file(name)).writeAsString(
+      jsonEncode([for (final x in list) x.toJson()]),
+      flush: true,
+    );
+    return true;
+  }
+
   Future<List<DeviceEntry>> removeAt(String name, int index) async {
     final list = [...await load(name)];
     if (index < 0 || index >= list.length) return list;

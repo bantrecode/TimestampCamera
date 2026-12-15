@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/providers.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'features/inventory/presentation/ai_sync_host.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -43,6 +44,7 @@ class TimestampCameraApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => AiSyncHost(child: child ?? const SizedBox.shrink()),
     );
   }
 }

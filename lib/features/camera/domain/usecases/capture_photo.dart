@@ -157,6 +157,7 @@ class CapturePhoto {
       sizeBytes: frame.sizeBytes,
       sharpness: bestScore,
       sha256: digest,
+      note: watermark.note,
     ));
     return Ok(CaptureOutcome(
       record: record,

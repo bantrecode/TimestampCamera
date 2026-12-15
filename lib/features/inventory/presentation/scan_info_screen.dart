@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../app/router.dart';
+import '../../../core/network/connectivity.dart';
+import '../data/ai_label_reader.dart';
+import '../data/ai_sync_service.dart';
 import '../data/device_log_store.dart';
 import '../data/text_ocr.dart';
 import '../domain/device_entry.dart';
@@ -33,6 +37,9 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
 
   bool _scanning = true;
   bool _scanned = false;
+  bool _aiBusy = false;
+  bool _aiDone = false; // AI confirmed this scan
+  bool _aiOffline = false; // wanted AI but there is no connection
   String _raw = '';
   int _rows = 0;
   List<DeviceEntry> _entries = const [];
@@ -57,7 +64,11 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
   }
 
   Future<void> _scan() async {
-    setState(() => _scanning = true);
+    setState(() {
+      _scanning = true;
+      _aiDone = false;
+      _aiOffline = false;
+    });
     final r = widget.args.record;
     // The unstamped original has no watermark text to confuse the parser.
     final orig = r.originalPath;
@@ -92,6 +103,128 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
       _mac.text = info.mac;
       _model.text = info.model;
     });
+    // A saved key means AI is on: run it right after the on-device scan.
+    unawaited(_aiVerify(auto: true));
+  }
+
+  /// The unstamped original when it exists, else the stamped photo.
+  String _sourcePath() {
+    final r = widget.args.record;
+    final orig = r.originalPath;
+    return (orig != null && File(orig).existsSync()) ? orig : r.path;
+  }
+
+  Future<String?> _askKey() async {
+    final l = AppLocalizations.of(context)!;
+    final c = TextEditingController(text: await AiLabelReader.loadKey());
+    if (!mounted) return null;
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.aiKeyTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l.aiKeyPrivacy, style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: c,
+              obscureText: true,
+              decoration: InputDecoration(
+                hintText: l.aiKeyHint,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(l.save)),
+        ],
+      ),
+    );
+    c.dispose();
+    if (saved == null) return null;
+    await AiLabelReader.saveKey(saved);
+    return saved;
+  }
+
+  /// Asks Gemini (text first, photo only if unclear) and fills the fields.
+  /// [auto] runs silently after a scan when a key is saved: no key prompt and no
+  /// error toast for offline/parse problems (the on-device result stays).
+  Future<void> _aiVerify({bool auto = false}) async {
+    final l = AppLocalizations.of(context)!;
+    if ((await AiLabelReader.loadKey()).isEmpty) {
+      if (auto) return;
+      final k = await _askKey();
+      if (k == null || k.isEmpty) return;
+    }
+    if (!mounted) return;
+    if (!await Connectivity.isOnline()) {
+      if (!mounted) return;
+      setState(() => _aiOffline = true);
+      if (!auto) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.aiOffline)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _aiBusy = true;
+      _aiOffline = false;
+    });
+    // Step 1: text only (cheap, private). Step 2: add the photo only when the
+    // text answer is incomplete or the model is not sure.
+    var res = const AiReadResult(error: 'parse');
+    if (_raw.trim().isNotEmpty) {
+      res = await AiLabelReader().read(ocrHint: _raw);
+    }
+    final textInfo = res.info;
+    final clear = res.error == null &&
+        res.confident &&
+        textInfo != null &&
+        textInfo.serial.isNotEmpty &&
+        textInfo.model.isNotEmpty;
+    final needImage = !clear && res.error != 'no_key' && res.error != 'bad_key' && res.error != 'quota';
+    if (needImage) {
+      final textFallback = textInfo;
+      final r = widget.args.record;
+      final orig = r.originalPath;
+      final path = (orig != null && File(orig).existsSync()) ? orig : r.path;
+      final small = await TextOcr().downscale(path, r.width, r.height, maxSide: 1600);
+      final file = File(small ?? path);
+      final bytes = await file.readAsBytes();
+      final mime = file.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      res = await AiLabelReader().read(imageBytes: bytes, mimeType: mime, ocrHint: _raw);
+      if (res.info == null && textFallback != null) res = AiReadResult(info: textFallback);
+      if (small != null) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+    }
+    if (!mounted) return;
+    final info = res.info;
+    setState(() {
+      _aiBusy = false;
+      _aiDone = info != null;
+      _aiOffline = res.error == 'network';
+      if (info != null) {
+        if (info.serial.isNotEmpty) _serial.text = info.serial;
+        if (info.mac.isNotEmpty) _mac.text = info.mac;
+        if (info.model.isNotEmpty) _model.text = info.model;
+      }
+    });
+    final msg = switch (res.error) {
+      null => l.aiDone,
+      'no_key' || 'bad_key' => l.aiErrKey,
+      'quota' => l.aiErrQuota,
+      'parse' => l.aiErrParse,
+      _ => l.aiErrNetwork,
+    };
+    final quiet = auto && (res.error == 'network' || res.error == 'parse' || res.error == 'quota');
+    if (!quiet) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    if (res.error == 'bad_key' && !auto) await _askKey();
   }
 
   Future<void> _add() async {
@@ -101,19 +234,26 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     final dup =
         serial.isNotEmpty &&
         _entries.any((e) => e.serial.toLowerCase() == serial.toLowerCase());
-    final mac = DeviceInfoParser.normalizeMac(_mac.text);
+    final macText = _mac.text.trim();
+    final single = DeviceInfoParser.normalizeMac(macText);
+    final mac = single.isNotEmpty ? single : macText;
+    final hasKey = (await AiLabelReader.loadKey()).isNotEmpty;
     final list = await _store.add(
       _logName,
       DeviceEntry(
         takenAt: r.takenAt,
         serial: serial,
-        mac: mac.isEmpty ? _mac.text.trim() : mac,
+        mac: mac,
         model: _model.text.trim(),
         note: _note.text.trim(),
         latitude: r.latitude,
         longitude: r.longitude,
         address: r.address ?? '',
         photoName: p.basename(r.path),
+        photoPath: _sourcePath(),
+        photoWidth: r.width,
+        photoHeight: r.height,
+        aiPending: hasKey && !_aiDone,
       ),
     );
     if (!mounted) return;
@@ -128,6 +268,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
         ),
       ),
     );
+    unawaited(AiSyncService().run()); // also catches up older offline rows
     if (widget.args.continuous) context.pop();
   }
 
@@ -148,10 +289,12 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
   }
 
-  Widget _field(TextEditingController c, String label) => Padding(
+  Widget _field(TextEditingController c, String label, {int lines = 1}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
       controller: c,
+      minLines: 1,
+      maxLines: lines,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -170,7 +313,7 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.scanInfo),
-        actions: [IconButton(icon: const Icon(Icons.folder_open), tooltip: l.deviceLogs, onPressed: () => context.push(AppRoutes.deviceLogs))],
+        actions: [IconButton(icon: const Icon(Icons.key), tooltip: l.aiKeyTitle, onPressed: _askKey), IconButton(icon: const Icon(Icons.folder_open), tooltip: l.deviceLogs, onPressed: () => context.push(AppRoutes.deviceLogs))],
       ),
       body: _scanning
           ? Center(
@@ -198,15 +341,32 @@ class _ScanInfoScreenState extends ConsumerState<ScanInfoScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (_aiOffline)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(children: [
+                      const Icon(Icons.cloud_off, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l.aiOffline)),
+                    ]),
+                  ),
                 if (empty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(l.scanNothing),
                   ),
                 _field(_serial, l.serialNumber),
-                _field(_mac, l.macAddress),
+                _field(_mac, l.macAddress, lines: 4),
                 _field(_model, l.deviceModel),
                 _field(_note, l.noteLabel),
+                OutlinedButton.icon(
+                  onPressed: _aiBusy ? null : _aiVerify,
+                  icon: _aiBusy
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.auto_awesome),
+                  label: Text(l.aiVerify),
+                ),
+                const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _add,
                   icon: const Icon(Icons.table_chart_outlined),
